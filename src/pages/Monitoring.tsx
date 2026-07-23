@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   LineChart,
   Line,
@@ -44,12 +44,25 @@ export const Monitoring: React.FC = () => {
     refetchInterval: 20000,
   });
 
-  const metrics: MetricNode[] = history.map((sample) => ({
-    time: new Date(sample.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    memoryUsage: Math.round(sample.memory_usage),
-    goroutines: sample.goroutines,
-    heapMb: Math.round(sample.heap_alloc_mb),
-  }));
+  // Memoized on `history` (not recomputed on every render) so the Line/Area
+  // charts receive a stable `data` array reference across unrelated
+  // re-renders — e.g. the sibling `services` query refetching every 5s.
+  // Recharts' internal getDerivedStateFromProps treats any new `data`
+  // reference as a "data changed" event and rebuilds its tooltip state from
+  // the last-known mouse position while preserving `isTooltipActive`
+  // verbatim; feeding it a fresh array far more often than the underlying
+  // history actually changes is what pins a stale tooltip/active-dot with
+  // no user hovering.
+  const metrics: MetricNode[] = useMemo(
+    () =>
+      history.map((sample) => ({
+        time: new Date(sample.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        memoryUsage: Math.round(sample.memory_usage),
+        goroutines: sample.goroutines,
+        heapMb: Math.round(sample.heap_alloc_mb),
+      })),
+    [history],
+  );
 
   const latest = history.length ? history[history.length - 1] : undefined;
   const memoryUsage = latest ? Math.round(latest.memory_usage) : 0;
@@ -109,7 +122,7 @@ export const Monitoring: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="time" hide />
                 <YAxis domain={[0, 100]} />
-                <Tooltip />
+                <Tooltip isAnimationActive={false} />
                 <Line type="monotone" dataKey="memoryUsage" stroke="#3B82F6" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -124,7 +137,7 @@ export const Monitoring: React.FC = () => {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="time" hide />
                 <YAxis domain={[0, 'auto']} />
-                <Tooltip />
+                <Tooltip isAnimationActive={false} />
                 <Area type="monotone" dataKey="goroutines" stroke="#10B981" fill="#10B981" fillOpacity={0.1} strokeWidth={2} dot={false} isAnimationActive={false} />
               </AreaChart>
             </ResponsiveContainer>

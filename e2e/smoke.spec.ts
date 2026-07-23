@@ -161,6 +161,109 @@ test.describe('Admin panel smoke suite', () => {
       .toBeGreaterThanOrEqual(2);
   });
 
+  test('alert center: acknowledging an unacked alert moves it out of the unacked filter', async ({ page }) => {
+    // Auto-accept the native confirm() dialog used by the Rules tab's delete
+    // action, in case the temp-rule fallback path below needs to clean up.
+    page.on('dialog', (dialog) => dialog.accept());
+
+    await login(page);
+    await page.goto('/alert-center');
+    await page.waitForURL('**/alert-center');
+
+    const unackedRows = page.locator('table tbody tr.table-row-hover');
+    const statusFilter = page.getByTestId('ac-status-filter');
+
+    // Wait for the initial (unfiltered) alerts query to resolve before
+    // switching filters, so the count check below reflects settled data
+    // rather than a mid-flight loading state.
+    await expect
+      .poll(async () => unackedRows.count(), { timeout: 15_000 })
+      .toBeGreaterThanOrEqual(3);
+    await statusFilter.selectOption('false');
+    // Give the refetch triggered by the filter change a moment to settle.
+    await page.waitForTimeout(1_000);
+
+    const tempRuleName = `E2E Ack Test Rule ${Date.now()}`;
+    let tempRuleCreated = false;
+
+    try {
+      if ((await unackedRows.count()) === 0) {
+        // No unacked alerts exist right now — guarantee one by adding a
+        // risk_threshold rule with a trivially low min_score, then wait for
+        // the ~30s evaluator tick to generate an alert from it.
+        await page.getByTestId('alert-center-tab-rules').click();
+        await page.getByTestId('ac-rules-new-btn').click();
+        await page.getByTestId('ac-rule-name-input').fill(tempRuleName);
+        await page.getByTestId('ac-rule-type-select').selectOption('risk_threshold');
+        await page.getByTestId('ac-rule-min-score-input').fill('1');
+        await page.getByTestId('ac-rule-submit-btn').click();
+        tempRuleCreated = true;
+
+        await expect(page.locator('table tbody')).toContainText(tempRuleName, { timeout: 10_000 });
+
+        await page.getByTestId('alert-center-tab-alerts').click();
+        await statusFilter.selectOption('false');
+        await expect
+          .poll(async () => unackedRows.count(), { timeout: 40_000 })
+          .toBeGreaterThan(0);
+      }
+
+      // The title+message cell (2nd column) is unique per alert instance
+      // (e.g. a specific entity name and risk score), unlike the title alone
+      // which is shared across many rows of the same rule — use it as the
+      // identity to track this exact alert across filter/refetch changes.
+      const targetCell = await unackedRows.first().locator('td').nth(1).innerText();
+      await unackedRows.first().getByTestId('ac-ack-btn').click();
+
+      // The row should disappear from the unacked-filtered list once the ack
+      // mutation's onSuccess invalidates the query and it refetches with
+      // acknowledged=false.
+      await expect
+        .poll(
+          async () => {
+            const count = await unackedRows.count();
+            const cells = await Promise.all(
+              Array.from({ length: count }, (_, i) => unackedRows.nth(i).locator('td').nth(1).innerText()),
+            );
+            return cells.some((text) => text === targetCell);
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(false);
+
+      // And it should now show up under the acknowledged filter, in the
+      // acked state.
+      await statusFilter.selectOption('true');
+      const ackedRows = page.locator('table tbody tr.table-row-hover');
+      await expect
+        .poll(
+          async () => {
+            const count = await ackedRows.count();
+            const cells = await Promise.all(
+              Array.from({ length: count }, (_, i) => ackedRows.nth(i).locator('td').nth(1).innerText()),
+            );
+            return cells.some((text) => text === targetCell);
+          },
+          { timeout: 10_000 },
+        )
+        .toBe(true);
+
+      // The matched row's own Ack button should now be disabled — the UI's
+      // acked-state indicator, independent of locale/translation.
+      const matchedAckedRow = ackedRows.filter({ hasText: targetCell.split('\n')[0] }).first();
+      await expect(matchedAckedRow.getByTestId('ac-ack-btn')).toBeDisabled();
+    } finally {
+      if (tempRuleCreated) {
+        await page.getByTestId('alert-center-tab-rules').click();
+        const ruleRow = page.locator('table tbody tr', { hasText: tempRuleName });
+        if (await ruleRow.count() > 0) {
+          await ruleRow.getByTestId('ac-rule-delete-btn').click();
+          await expect(page.locator('table tbody')).not.toContainText(tempRuleName, { timeout: 10_000 });
+        }
+      }
+    }
+  });
+
   test('AI patterns page renders at least one detected pattern', async ({ page }) => {
     await login(page);
 

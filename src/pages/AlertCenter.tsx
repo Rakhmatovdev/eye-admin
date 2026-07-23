@@ -133,7 +133,7 @@ const AlertsTab: React.FC = () => {
           <option value="">{t('alertCenter.filters.allSeverities')}</option>
           {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
-        <select value={acked} onChange={(e) => changeFilter(setAcked)(e.target.value as '' | 'true' | 'false')} className="inp !w-auto text-sm">
+        <select data-testid="ac-status-filter" value={acked} onChange={(e) => changeFilter(setAcked)(e.target.value as '' | 'true' | 'false')} className="inp !w-auto text-sm">
           <option value="">{t('alertCenter.filters.allStatuses')}</option>
           <option value="false">{t('alertCenter.unacked')}</option>
           <option value="true">{t('alertCenter.acked')}</option>
@@ -189,6 +189,7 @@ const AlertsTab: React.FC = () => {
                   </td>
                   <td className="p-4 text-right">
                     <button
+                      data-testid="ac-ack-btn"
                       onClick={() => ackM.mutate(a.id)}
                       disabled={a.acknowledged || ackM.isPending}
                       className="px-3 py-1.5 rounded-lg bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20 text-xs font-semibold disabled:opacity-30 disabled:cursor-not-allowed"
@@ -287,7 +288,7 @@ const RulesTab: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <button onClick={() => open()} className="btn-primary px-4 py-2.5 rounded-xl font-semibold text-sm text-white flex items-center gap-2">
+        <button data-testid="ac-rules-new-btn" onClick={() => open()} className="btn-primary px-4 py-2.5 rounded-xl font-semibold text-sm text-white flex items-center gap-2">
           <Plus size={16} /> {t('alertCenter.rules.newRule')}
         </button>
       </div>
@@ -325,7 +326,7 @@ const RulesTab: React.FC = () => {
                   <td className="p-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button onClick={() => open(r)} title={t('common.edit')} className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20"><Edit2 size={14} /></button>
-                      <button onClick={() => del(r)} title={t('common.delete')} className="p-1.5 rounded-lg bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20"><Trash size={14} /></button>
+                      <button data-testid="ac-rule-delete-btn" onClick={() => del(r)} title={t('common.delete')} className="p-1.5 rounded-lg bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20"><Trash size={14} /></button>
                     </div>
                   </td>
                 </tr>
@@ -346,10 +347,10 @@ const RulesTab: React.FC = () => {
               {err && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{err}</div>}
               <div className="grid grid-cols-2 gap-4">
                 <Field label={t('alertCenter.rules.fieldName')} span2>
-                  <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="inp" />
+                  <input data-testid="ac-rule-name-input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="inp" />
                 </Field>
                 <Field label={t('alertCenter.rules.fieldType')}>
-                  <select value={form.type} onChange={(e) => setType(e.target.value as AlertRuleType)} className="inp">
+                  <select data-testid="ac-rule-type-select" value={form.type} onChange={(e) => setType(e.target.value as AlertRuleType)} className="inp">
                     {RULE_TYPES.map((rt) => <option key={rt} value={rt}>{ruleTypeLabel[rt]}</option>)}
                   </select>
                 </Field>
@@ -383,6 +384,7 @@ const RulesTab: React.FC = () => {
                   {form.type === 'risk_threshold' && (
                     <Field label={t('alertCenter.rules.minScoreLabel')}>
                       <input
+                        data-testid="ac-rule-min-score-input"
                         type="number" min={0} max={100}
                         value={form.params.min_score ?? 0}
                         onChange={(e) => setForm({ ...form, params: { min_score: parseInt(e.target.value || '0') } })}
@@ -394,7 +396,7 @@ const RulesTab: React.FC = () => {
               </div>
               <div className="flex justify-end gap-3 pt-4 border-t border-gray-800">
                 <button type="button" onClick={close} className="px-4 py-2 border border-gray-800 rounded-xl text-sm font-semibold text-gray-400 hover:bg-gray-800/30">{t('common.cancel')}</button>
-                <button type="submit" disabled={createM.isPending || updateM.isPending} className="btn-primary px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50">{editing ? t('common.save') : t('alertCenter.rules.newRule')}</button>
+                <button data-testid="ac-rule-submit-btn" type="submit" disabled={createM.isPending || updateM.isPending} className="btn-primary px-4 py-2 rounded-xl text-sm font-semibold text-white disabled:opacity-50">{editing ? t('common.save') : t('alertCenter.rules.newRule')}</button>
               </div>
             </form>
           </div>
