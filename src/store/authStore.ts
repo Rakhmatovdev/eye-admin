@@ -4,41 +4,38 @@ import type { AuthUser } from '../types';
 
 interface AuthState {
   user: AuthUser | null;
-  token: string | null;
-  refreshToken: string | null;
   isAuthenticated: boolean;
+  // True once the app-start session bootstrap (GET /auth/me) has resolved,
+  // one way or the other. AuthGuard waits on this before deciding to redirect
+  // to /login, since — unlike the old token-in-localStorage design — there's
+  // no way to know synchronously whether a valid session cookie exists (it's
+  // HttpOnly, invisible to JS).
+  hasCheckedSession: boolean;
   isLoading: boolean;
   mfaRequired: boolean;
   mfaToken: string | null;
-  login: (user: AuthUser, token: string, refreshToken?: string | null) => void;
+  login: (user: AuthUser) => void;
   logout: () => void;
   setLoading: (loading: boolean) => void;
   setMfaRequired: (required: boolean, mfaToken?: string) => void;
   updateUser: (updates: Partial<AuthUser>) => void;
-  /** Swap in a freshly-minted access token after a silent refresh, without
-   * touching the rest of the session (used by the client.ts 401 interceptor).
-   * The backend rotates the refresh token on every /auth/refresh, so the new
-   * one must be persisted too — the old one is already revoked server-side. */
-  setAccessToken: (token: string, refreshToken?: string | null) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      token: null,
-      refreshToken: null,
       isAuthenticated: false,
+      hasCheckedSession: false,
       isLoading: false,
       mfaRequired: false,
       mfaToken: null,
 
-      login: (user, token, refreshToken) =>
+      login: (user) =>
         set({
           user,
-          token,
-          refreshToken: refreshToken ?? null,
           isAuthenticated: true,
+          hasCheckedSession: true,
           isLoading: false,
           mfaRequired: false,
           mfaToken: null,
@@ -47,9 +44,8 @@ export const useAuthStore = create<AuthState>()(
       logout: () =>
         set({
           user: null,
-          token: null,
-          refreshToken: null,
           isAuthenticated: false,
+          hasCheckedSession: true,
           isLoading: false,
           mfaRequired: false,
           mfaToken: null,
@@ -64,20 +60,17 @@ export const useAuthStore = create<AuthState>()(
         set((state) => ({
           user: state.user ? { ...state.user, ...updates } : null,
         })),
-
-      setAccessToken: (token, refreshToken) =>
-        set((state) => ({
-          token,
-          refreshToken: refreshToken ?? state.refreshToken,
-        })),
     }),
     {
       name: 'nexus-auth',
+      // Only the user is persisted, purely as a display cache (show the
+      // cached name/role while the session bootstrap is in flight) — never
+      // trusted for isAuthenticated. hasCheckedSession is deliberately NOT
+      // persisted either: it must start false on every fresh load so the
+      // bootstrap always re-verifies against the real (HttpOnly-cookie-backed)
+      // session rather than trusting a stale cached "true".
       partialize: (state) => ({
         user: state.user,
-        token: state.token,
-        refreshToken: state.refreshToken,
-        isAuthenticated: state.isAuthenticated,
       }),
     }
   )

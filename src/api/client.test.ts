@@ -5,8 +5,11 @@ import { useAuthStore } from '../store/authStore';
 
 // Reach into axios's InterceptorManager internals (a plain `{handlers: []}`
 // array — see node_modules/axios/lib/core/InterceptorManager.js) to grab the
-// functions registered by client.ts, since they aren't exported directly.
-const requestHandler = () => (apiClient.interceptors.request as any).handlers[0];
+// response interceptor registered by client.ts, since it isn't exported
+// directly. There's no request interceptor anymore — auth rides on the
+// HttpOnly access_token/refresh_token cookies the browser attaches
+// automatically (withCredentials: true on the instance), not a header this
+// code has to set.
 const responseHandler = () => (apiClient.interceptors.response as any).handlers[0];
 
 function makeAxiosError(status: number, config: Record<string, unknown>) {
@@ -31,29 +34,14 @@ describe('isAuthEndpoint', () => {
   });
 });
 
-describe('apiClient request interceptor', () => {
-  beforeEach(() => {
-    useAuthStore.setState({ token: null, refreshToken: null, user: null, isAuthenticated: false });
-  });
-
-  it('attaches an Authorization header from the auth store when a token is present, omits it otherwise', async () => {
-    useAuthStore.setState({ token: 'abc123' });
-    const withToken = await requestHandler().fulfilled({ headers: {} } as any);
-    expect(withToken.headers.Authorization).toBe('Bearer abc123');
-
-    useAuthStore.setState({ token: null });
-    const withoutToken = await requestHandler().fulfilled({ headers: {} } as any);
-    expect(withoutToken.headers.Authorization).toBeUndefined();
-  });
-});
-
 describe('apiClient response interceptor (401 refresh/retry)', () => {
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
     useAuthStore.setState({
-      token: 'old-token',
-      refreshToken: 'refresh-token',
       user: { id: '1', name: 'A', email: 'a@a.io', role: 'admin', clearance: 'SECRET' } as any,
       isAuthenticated: true,
+      hasCheckedSession: true,
     });
     apiClient.defaults.adapter = vi.fn().mockResolvedValue({
       data: { ok: true },
@@ -62,9 +50,13 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
       headers: {},
       config: {},
     }) as any;
+    // jsdom reports attempted full-page navigation as a console error. The
+    // redirect is expected in the logout branches covered below.
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
+    consoleErrorSpy.mockRestore();
     vi.restoreAllMocks();
   });
 
@@ -94,39 +86,28 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
     expect(postSpy).not.toHaveBeenCalled();
   });
 
-  it('silently refreshes the token and retries the original request once on a 401', async () => {
-    vi.spyOn(axios, 'post').mockResolvedValue({
-      data: { data: { access_token: 'new-token', refresh_token: 'new-refresh' } },
-    } as any);
+  it('silently refreshes the session and retries the original request once on a 401', async () => {
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: {} } } as any);
     const originalRequest = { url: '/v1/widgets', headers: {} };
     const error = makeAxiosError(401, originalRequest);
 
     const result = await responseHandler().rejected(error);
 
     expect(result.data).toEqual({ ok: true });
-    expect(originalRequest.headers).toMatchObject({ Authorization: 'Bearer new-token' });
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    // Runtime behaviour of the known setAccessToken(token, refreshToken) /
-    // setAccessToken(token) signature mismatch: only the access token is
-    // actually persisted, the rotated refresh token is dropped.
-    expect(useAuthStore.getState().token).toBe('new-token');
   });
 
-  it('logs out when the refresh call itself fails (e.g. no refresh token stored)', async () => {
-    useAuthStore.setState({ refreshToken: null });
-    const postSpy = vi.spyOn(axios, 'post');
+  it('logs out when the refresh call itself fails (e.g. no valid refresh cookie)', async () => {
+    vi.spyOn(axios, 'post').mockRejectedValue(makeAxiosError(401, { url: '/v1/auth/refresh' }));
     const error = makeAxiosError(401, { url: '/v1/widgets', headers: {} });
 
     await expect(responseHandler().rejected(error)).rejects.toBe(error);
 
-    expect(postSpy).not.toHaveBeenCalled();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
   it('single-flights concurrent 401s into a single refresh call', async () => {
-    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({
-      data: { data: { access_token: 'shared-token' } },
-    } as any);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: {} } } as any);
 
     const reqA = { url: '/v1/a', headers: {} };
     const reqB = { url: '/v1/b', headers: {} };
@@ -139,7 +120,21 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
     expect(postSpy).toHaveBeenCalledTimes(1);
     expect(resA.data).toEqual({ ok: true });
     expect(resB.data).toEqual({ ok: true });
-    expect(reqA.headers).toMatchObject({ Authorization: 'Bearer shared-token' });
-    expect(reqB.headers).toMatchObject({ Authorization: 'Bearer shared-token' });
+  });
+
+  it.each([500, 503, 429])('keeps the session when refresh returns %s', async (status) => {
+    const refreshError = makeAxiosError(status, { url: '/v1/auth/refresh' });
+    vi.spyOn(axios, 'post').mockRejectedValue(refreshError);
+    await expect(responseHandler().rejected(makeAxiosError(401, { url: '/v1/users' }))).rejects.toBe(refreshError);
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+  });
+
+  it('preserves the session on timeout and allows the next request to recover', async () => {
+    const timeout = { isAxiosError: true, code: 'ECONNABORTED' };
+    const postSpy = vi.spyOn(axios, 'post').mockRejectedValueOnce(timeout).mockResolvedValueOnce({} as any);
+    await expect(responseHandler().rejected(makeAxiosError(401, { url: '/v1/users' }))).rejects.toBe(timeout);
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(postSpy).toHaveBeenCalledWith(expect.stringContaining('/auth/refresh'), undefined, expect.objectContaining({ timeout: 15000 }));
+    await expect(responseHandler().rejected(makeAxiosError(401, { url: '/v1/users' }))).resolves.toMatchObject({ status: 200 });
   });
 });

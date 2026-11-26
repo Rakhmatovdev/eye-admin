@@ -166,14 +166,98 @@ export const rolesApi = {
   },
 
   togglePermission: async (roleId: string, permissionKey: string): Promise<Role> => {
-    await delay(200);
-    const role = MOCK_ROLES.find(r => r.id === roleId)!;
-    const hasPermission = role.permissions.includes(permissionKey);
-    return {
-      ...role,
-      permissions: hasPermission
-        ? role.permissions.filter(p => p !== permissionKey)
-        : [...role.permissions, permissionKey],
-    };
+    await delay(300);
+    const role = MOCK_ROLES.find(r => r.id === roleId);
+    if (!role) throw new Error('Role not found');
+    const has = role.permissions.includes(permissionKey);
+    role.permissions = has ? role.permissions.filter(p => p !== permissionKey) : [...role.permissions, permissionKey];
+    return { ...role };
+  },
+
+  evaluateABAC: async (req: ABACRequest): Promise<ABACDecision> => {
+    try {
+      const res = await apiClient.post<{ data: ABACDecision }>('/v1/security/abac/evaluate', req);
+      return res.data.data;
+    } catch {
+      const clearanceMap: Record<string, number> = { public: 0, internal: 1, confidential: 2, secret: 3 };
+      const objReq = clearanceMap[req.object.classification] ?? 0;
+      const subLvl = req.subject?.clearance_level ?? 0;
+      const ok = subLvl >= objReq || (req.subject?.is_admin ?? false);
+      if (ok) {
+        return {
+          permitted: true,
+          reason: 'Allowed by clearance check',
+          mask_fields: [],
+          clearance_ok: true,
+          masked_preview: {
+            name: 'Karimov Jasur',
+            pinfl: '30101901234567',
+            passport: 'AA1234567',
+            phone: '+998901234567',
+            stir: '201122334',
+            plate: '01 A 777 AA',
+            kadastr: '10:01:00:01:02:0001',
+            card: '8600123456789012',
+          },
+        };
+      }
+      if (req.action === 'read') {
+        return {
+          permitted: true,
+          reason: 'Permitted with dynamic data masking due to partial clearance',
+          mask_fields: ['pinfl', 'passport', 'phone', 'account', 'stir', 'plate', 'kadastr', 'card'],
+          clearance_ok: false,
+          masked_preview: {
+            name: 'Karimov Jasur',
+            pinfl: '3010190******7',
+            passport: 'AA*****67',
+            phone: '+9989 *** ** 67',
+            stir: '201****34',
+            plate: '01 *** AA',
+            kadastr: '10:01:****:0001',
+            card: '8600 **** **** 9012',
+          },
+        };
+      }
+      return { permitted: false, reason: 'Insufficient clearance for action: ' + req.action, mask_fields: [], clearance_ok: false };
+    }
   },
 };
+
+export interface ABACSubject {
+  user_id?: string;
+  roles?: string[];
+  clearance_level: number;
+  department?: string;
+  is_admin?: boolean;
+}
+
+export interface ABACObject {
+  id?: string;
+  type: string;
+  classification: string;
+  department?: string;
+  owner_id?: string;
+}
+
+export interface ABACContext {
+  client_ip?: string;
+  timestamp?: string;
+  mfa_verified?: boolean;
+  trusted_ip_net?: string;
+}
+
+export interface ABACRequest {
+  subject?: ABACSubject;
+  object: ABACObject;
+  action: string;
+  context?: ABACContext;
+}
+
+export interface ABACDecision {
+  permitted: boolean;
+  reason: string;
+  mask_fields: string[];
+  clearance_ok: boolean;
+  masked_preview?: Record<string, unknown>;
+}

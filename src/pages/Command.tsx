@@ -60,7 +60,7 @@ export const Command: React.FC = () => {
     { label: t('command.statUnits'), value: stats.data.units, color: 'text-blue-400' },
     { label: t('command.statReady'), value: stats.data.units_ready, color: 'text-green-400' },
     { label: t('command.statThreats'), value: stats.data.threats, color: 'text-orange-400' },
-    { label: t('command.statCritical'), value: stats.data.critical_threats, color: 'text-red-400' },
+    { label: t('command.statCritical'), value: stats.data.critical_threats, color: 'text-[var(--accent-red-soft)]' },
     { label: t('command.statActiveOps'), value: stats.data.active_missions, color: 'text-violet-400' },
   ] : [];
 
@@ -68,8 +68,8 @@ export const Command: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">{t('nav.command')}</h1>
-          <p className="text-gray-400 text-sm mt-1">{t('command.subtitle')}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)]">{t('nav.command')}</h1>
+          <p className="text-[var(--chrome-text-400)] text-sm mt-1">{t('command.subtitle')}</p>
         </div>
         <button onClick={openNew} className="btn-primary px-4 py-2.5 rounded-xl font-semibold text-sm text-white flex items-center gap-2">
           <Plus size={16} /> <span>{t('command.newLabel')} {tab.slice(0, -1)}</span>
@@ -78,39 +78,39 @@ export const Command: React.FC = () => {
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {tiles.map((t) => (
-          <div key={t.label} className="card rounded-2xl p-4 border border-gray-800">
-            <p className="text-xs text-gray-500 uppercase tracking-wider">{t.label}</p>
+          <div key={t.label} className="card rounded-2xl p-4 border border-[var(--chrome-border-800)]">
+            <p className="text-xs text-[var(--chrome-text-500)] uppercase tracking-wider">{t.label}</p>
             <p className={`text-2xl font-bold mt-1 ${t.color}`}>{t.value}</p>
           </div>
         ))}
       </div>
 
       {/* tabs */}
-      <div className="flex gap-2 border-b border-gray-800">
+      <div className="flex gap-2 border-b border-[var(--chrome-border-800)]">
         {tabs.map((t) => {
           const Icon = t.icon;
           return (
-            <button key={t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-all ${tab === t.id ? 'border-blue-500 text-blue-400' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>
-              <Icon size={15} /> {t.label} <span className="text-xs text-gray-600">({t.count})</span>
+            <button key={t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px transition-all ${tab === t.id ? 'border-blue-500 text-blue-400' : 'border-transparent text-[var(--chrome-text-500)] hover:text-[var(--chrome-text-300)]'}`}>
+              <Icon size={15} /> {t.label} <span className="text-xs text-[var(--chrome-text-600)]">({t.count})</span>
             </button>
           );
         })}
       </div>
 
-      <div className="glass rounded-2xl border border-gray-800 overflow-hidden">
+      <div className="glass rounded-2xl border border-[var(--chrome-border-800)] overflow-hidden">
         <div className="overflow-x-auto">
           {tab === 'units' && (
             <table className="w-full text-left text-sm">
-              <thead><tr className="border-b border-gray-800 bg-gray-950/40 text-gray-400 text-xs uppercase tracking-wider">
+              <thead><tr className="border-b border-[var(--chrome-border-800)] bg-[color-mix(in_srgb,var(--chrome-bg-950)_40%,transparent)] text-[var(--chrome-text-400)] text-xs uppercase tracking-wider">
                 <th className="p-4">{t('command.thCallsign')}</th><th className="p-4">{t('command.thType')}</th><th className="p-4">{t('command.thStatus')}</th><th className="p-4">{t('command.thReadiness')}</th><th className="p-4">{t('command.thStrength')}</th><th className="p-4 text-right">{t('command.thManage')}</th></tr></thead>
               <tbody className="divide-y divide-gray-800/60">
                 {(units.data ?? []).map((u) => (
                   <tr key={u.id} className="table-row-hover">
-                    <td className="p-4"><p className="font-semibold text-gray-200">{u.callsign}</p><p className="text-xs text-gray-500">{u.name}</p></td>
-                    <td className="p-4 capitalize text-gray-300">{u.type} · {u.domain}</td>
-                    <td className="p-4 capitalize text-gray-400">{u.status}</td>
-                    <td className="p-4"><span className={`px-2 py-0.5 rounded-full text-xxs font-bold ${u.readiness === 'green' ? 'bg-green-500/10 text-green-400' : u.readiness === 'amber' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400'}`}>{u.readiness}</span></td>
-                    <td className="p-4 text-gray-400">{u.strength}</td>
+                    <td className="p-4"><p className="font-semibold text-[var(--chrome-text-200)]">{u.callsign}</p><p className="text-xs text-[var(--chrome-text-500)]">{u.name}</p></td>
+                    <td className="p-4 capitalize text-[var(--chrome-text-300)]">{u.type} · {u.domain}</td>
+                    <td className="p-4 capitalize text-[var(--chrome-text-400)]">{u.status}</td>
+                    <td className="p-4"><span className={`px-2 py-0.5 rounded-full text-xxs font-bold ${u.readiness === 'green' ? 'bg-green-500/10 text-green-400' : u.readiness === 'amber' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-[var(--accent-red-soft)]'}`}>{u.readiness}</span></td>
+                    <td className="p-4 text-[var(--chrome-text-400)]">{u.strength}</td>
                     <td className="p-4 text-right"><RowActions onEdit={() => openEdit(u as unknown as Record<string, unknown>)} onDel={() => confirm(`${t('command.confirmDeleteUnit')} ${u.callsign}?`) && delU.mutate(u.id)} /></td>
                   </tr>
                 ))}
@@ -119,16 +119,16 @@ export const Command: React.FC = () => {
           )}
           {tab === 'threats' && (
             <table className="w-full text-left text-sm">
-              <thead><tr className="border-b border-gray-800 bg-gray-950/40 text-gray-400 text-xs uppercase tracking-wider">
+              <thead><tr className="border-b border-[var(--chrome-border-800)] bg-[color-mix(in_srgb,var(--chrome-bg-950)_40%,transparent)] text-[var(--chrome-text-400)] text-xs uppercase tracking-wider">
                 <th className="p-4">{t('command.thDesignation')}</th><th className="p-4">{t('command.thClass')}</th><th className="p-4">{t('command.thLevel')}</th><th className="p-4">{t('command.thType')}</th><th className="p-4">{t('command.thConf')}</th><th className="p-4 text-right">{t('command.thManage')}</th></tr></thead>
               <tbody className="divide-y divide-gray-800/60">
                 {(threats.data ?? []).map((th) => (
                   <tr key={th.id} className="table-row-hover">
-                    <td className="p-4 font-semibold text-gray-200">{th.designation}</td>
-                    <td className="p-4 capitalize text-gray-300">{th.classification}</td>
-                    <td className="p-4"><span className={`px-2 py-0.5 rounded-full text-xxs font-bold ${th.threat_level === 'critical' ? 'bg-red-500/10 text-red-400' : th.threat_level === 'high' ? 'bg-orange-500/10 text-orange-400' : th.threat_level === 'medium' ? 'bg-amber-500/10 text-amber-400' : 'bg-gray-500/10 text-gray-400'}`}>{th.threat_level}</span></td>
-                    <td className="p-4 capitalize text-gray-400">{th.type}</td>
-                    <td className="p-4 text-gray-400">{(th.confidence * 100).toFixed(0)}%</td>
+                    <td className="p-4 font-semibold text-[var(--chrome-text-200)]">{th.designation}</td>
+                    <td className="p-4 capitalize text-[var(--chrome-text-300)]">{th.classification}</td>
+                    <td className="p-4"><span className={`px-2 py-0.5 rounded-full text-xxs font-bold ${th.threat_level === 'critical' ? 'bg-red-500/10 text-[var(--accent-red-soft)]' : th.threat_level === 'high' ? 'bg-orange-500/10 text-orange-400' : th.threat_level === 'medium' ? 'bg-amber-500/10 text-amber-400' : 'bg-[color-mix(in_srgb,var(--chrome-bg-500)_10%,transparent)] text-[var(--chrome-text-400)]'}`}>{th.threat_level}</span></td>
+                    <td className="p-4 capitalize text-[var(--chrome-text-400)]">{th.type}</td>
+                    <td className="p-4 text-[var(--chrome-text-400)]">{(th.confidence * 100).toFixed(0)}%</td>
                     <td className="p-4 text-right"><RowActions onEdit={() => openEdit(th as unknown as Record<string, unknown>)} onDel={() => confirm(`${t('command.confirmDeleteThreat')} ${th.designation}?`) && delT.mutate(th.id)} /></td>
                   </tr>
                 ))}
@@ -137,15 +137,15 @@ export const Command: React.FC = () => {
           )}
           {tab === 'missions' && (
             <table className="w-full text-left text-sm">
-              <thead><tr className="border-b border-gray-800 bg-gray-950/40 text-gray-400 text-xs uppercase tracking-wider">
+              <thead><tr className="border-b border-[var(--chrome-border-800)] bg-[color-mix(in_srgb,var(--chrome-bg-950)_40%,transparent)] text-[var(--chrome-text-400)] text-xs uppercase tracking-wider">
                 <th className="p-4">{t('command.thOperation')}</th><th className="p-4">{t('command.thStatus')}</th><th className="p-4">{t('command.thPriority')}</th><th className="p-4">{t('command.thProgress')}</th><th className="p-4 text-right">{t('command.thManage')}</th></tr></thead>
               <tbody className="divide-y divide-gray-800/60">
                 {(missions.data ?? []).map((m) => (
                   <tr key={m.id} className="table-row-hover">
-                    <td className="p-4"><p className="font-semibold text-gray-200">{m.name}</p><p className="text-xs text-gray-500 max-w-xs truncate">{m.objective}</p></td>
-                    <td className="p-4 capitalize text-gray-300">{m.status.replace('_', ' ')}</td>
-                    <td className="p-4 capitalize text-gray-400">{m.priority}</td>
-                    <td className="p-4 w-40"><div className="h-1.5 bg-gray-800 rounded-full overflow-hidden"><div className="h-full bg-blue-500" style={{ width: `${m.progress}%` }} /></div><span className="text-xxs text-gray-500">{m.progress}%</span></td>
+                    <td className="p-4"><p className="font-semibold text-[var(--chrome-text-200)]">{m.name}</p><p className="text-xs text-[var(--chrome-text-500)] max-w-xs truncate">{m.objective}</p></td>
+                    <td className="p-4 capitalize text-[var(--chrome-text-300)]">{m.status.replace('_', ' ')}</td>
+                    <td className="p-4 capitalize text-[var(--chrome-text-400)]">{m.priority}</td>
+                    <td className="p-4 w-40"><div className="h-1.5 bg-[var(--chrome-bg-800)] rounded-full overflow-hidden"><div className="h-full bg-blue-500" style={{ width: `${m.progress}%` }} /></div><span className="text-xxs text-[var(--chrome-text-500)]">{m.progress}%</span></td>
                     <td className="p-4 text-right"><RowActions onEdit={() => openEdit(m as unknown as Record<string, unknown>)} onDel={() => confirm(`${t('command.confirmDeleteMission')} ${m.name}?`) && delM.mutate(m.id)} /></td>
                   </tr>
                 ))}
@@ -157,12 +157,12 @@ export const Command: React.FC = () => {
 
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center modal-overlay p-4">
-          <div className="glass w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-gray-800 max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-800 bg-gray-950/50">
-              <h3 className="text-lg font-bold text-white capitalize">{editId ? t('common.edit') : t('command.newLabel')} {tab.slice(0, -1)}</h3>
+          <div className="glass w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden border border-[var(--chrome-border-800)] max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-[var(--chrome-border-800)] bg-[color-mix(in_srgb,var(--chrome-bg-950)_50%,transparent)]">
+              <h3 className="text-lg font-bold text-[var(--chrome-text-white)] capitalize">{editId ? t('common.edit') : t('command.newLabel')} {tab.slice(0, -1)}</h3>
             </div>
             <form onSubmit={submit} className="p-6 space-y-4">
-              {err && <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{err}</div>}
+              {err && <div className="text-xs text-[var(--accent-red-soft)] bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{err}</div>}
               <div className="grid grid-cols-2 gap-4">
                 {tab === 'units' && <>
                   <F l={t('command.fCallsign')}><input required className="inp" value={String(form.callsign ?? '')} onChange={str('callsign')} placeholder="STEEL-1" /></F>
@@ -199,8 +199,8 @@ export const Command: React.FC = () => {
                   <F l={t('command.fAssignedUnits')}><input className="inp" value={(Array.isArray(form.assigned_units) ? (form.assigned_units as string[]).join(', ') : '')} onChange={(e) => set('assigned_units', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} placeholder="u-001, u-002" /></F>
                 </>}
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t border-gray-800">
-                <button type="button" onClick={close} className="px-4 py-2 border border-gray-800 rounded-xl text-sm font-semibold text-gray-400 hover:bg-gray-800/30">{t('common.cancel')}</button>
+              <div className="flex justify-end gap-3 pt-4 border-t border-[var(--chrome-border-800)]">
+                <button type="button" onClick={close} className="px-4 py-2 border border-[var(--chrome-border-800)] rounded-xl text-sm font-semibold text-[var(--chrome-text-400)] hover:bg-[color-mix(in_srgb,var(--chrome-bg-800)_30%,transparent)]">{t('common.cancel')}</button>
                 <button type="submit" className="btn-primary px-4 py-2 rounded-xl text-sm font-semibold text-white">{editId ? t('common.save') : t('command.createLabel')}</button>
               </div>
             </form>
@@ -223,7 +223,7 @@ const RowActions: React.FC<{ onEdit: () => void; onDel: () => void }> = ({ onEdi
 
 const F: React.FC<{ l: string; span2?: boolean; children: React.ReactNode }> = ({ l, span2, children }) => (
   <div className={span2 ? 'col-span-2' : ''}>
-    <label className="block text-xs font-semibold text-gray-400 uppercase mb-1.5">{l}</label>
+    <label className="block text-xs font-semibold text-[var(--chrome-text-400)] uppercase mb-1.5">{l}</label>
     {children}
   </div>
 );

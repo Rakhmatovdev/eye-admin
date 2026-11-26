@@ -59,70 +59,27 @@ export interface MetricsSample {
   num_cpu: number;
 }
 
-const HISTORY_POINTS = 240;
-const SAMPLE_INTERVAL_MS = 15_000;
-
-// Synthesizes a plausible history series client-side, used when
-// GET /monitoring/metrics/history is unreachable (404/network error) so the
-// Monitoring page keeps working before/without that endpoint deployed.
-function generateMetricsHistory(count: number = HISTORY_POINTS): MetricsSample[] {
-  const now = Date.now();
-  const numCpu = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 8;
-  let heap = 40 + Math.random() * 20;
-  let goroutines = 60 + Math.random() * 20;
-  let numGc = 80;
-
-  return Array.from({ length: count }, (_, i) => {
-    heap = Math.max(10, Math.min(400, heap + (Math.random() - 0.5) * 6));
-    goroutines = Math.max(10, Math.min(300, goroutines + (Math.random() - 0.5) * 8));
-    if (Math.random() > 0.85) numGc += 1;
-    const sysMem = heap * (1.6 + Math.random() * 0.4);
-    const memoryUsage = +((heap / sysMem) * 100).toFixed(2);
-
-    return {
-      timestamp: new Date(now - (count - 1 - i) * SAMPLE_INTERVAL_MS).toISOString(),
-      heap_alloc_mb: +heap.toFixed(2),
-      sys_mem_mb: +sysMem.toFixed(2),
-      memory_usage: memoryUsage,
-      goroutines: Math.round(goroutines),
-      num_gc: numGc,
-      uptime_seconds: (count - (count - 1 - i)) * 15,
-      num_cpu: numCpu,
-    };
-  });
-}
-
 export const monitoringApi = {
+	getOperations: async (): Promise<OperationsSnapshot> => unwrap<OperationsSnapshot>(apiClient.get('/v1/monitoring/operations')),
   getServices: async (): Promise<ServiceStatus[]> => {
-    try {
       const data = await unwrap<BackendService[]>(apiClient.get('/v1/monitoring/services'));
-      if (!data?.length) return MOCK_SERVICES;
-      // Backend reports name+status; enrich with presentational defaults.
-      return data.map((svc, i) => ({
+      return (data ?? []).map((svc, i) => ({
         id: `svc-${i + 1}`,
         name: svc.name,
         status: mapBackendStatus(svc.status),
-        uptime: MOCK_SERVICES[i]?.uptime ?? 99.9,
-        responseTime: MOCK_SERVICES[i]?.responseTime ?? 15,
-        version: MOCK_SERVICES[i]?.version ?? '1.0.0',
+        uptime: 0,
+        responseTime: 0,
+        version: '',
         lastCheck: new Date().toISOString(),
       }));
-    } catch {
-      return MOCK_SERVICES;
-    }
   },
 
   // GET /monitoring/metrics/history — buffered time series (oldest-first,
   // ~15s samples, up to ~240 points), same shape as GET /monitoring/metrics.
-  // Falls back to a synthesized series if the endpoint isn't deployed yet.
+  // Empty and unavailable history remain explicit; no synthetic fallback.
   getMetricsHistory: async (): Promise<MetricsSample[]> => {
-    try {
       const data = await unwrap<MetricsSample[]>(apiClient.get('/v1/monitoring/metrics/history'));
-      if (!data?.length) return generateMetricsHistory();
-      return data;
-    } catch {
-      return generateMetricsHistory();
-    }
+      return data ?? [];
   },
 
   getDataSources: async (): Promise<DataSource[]> => {
@@ -175,3 +132,12 @@ export const monitoringApi = {
     };
   },
 };
+
+export interface OperationsSnapshot {
+	checked_at: string;
+	scope: string;
+	database: 'up'|'degraded'|'down';
+	jobs: Record<string, number> | null;
+	integrations: Record<string, 'configured'|'not_configured'|'simulated'>;
+	api: { requests: number; server_errors: number; client_errors: number; error_rate: number; requests_per_second: number; in_flight: number; p50_ms: number; p95_ms: number; p99_ms: number; sample_count: number; since: string };
+}

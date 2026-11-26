@@ -246,18 +246,18 @@ export const ThreatIntel: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)] flex items-center gap-2">
             <Brain size={22} className="text-blue-400" />
             {t('threatIntel.title')}
             <span className="live-dot w-2 h-2 bg-blue-500 rounded-full" />
           </h1>
-          <p className="text-gray-400 text-sm mt-1">
+          <p className="text-[var(--chrome-text-400)] text-sm mt-1">
             {t('threatIntel.subtitle')}
           </p>
         </div>
         <button
           onClick={refreshAll}
-          className="flex items-center gap-2 px-3.5 py-2 bg-gray-900 border border-gray-800 rounded-xl text-xs font-semibold text-gray-400 hover:text-white hover:border-gray-700 transition-all shrink-0"
+          className="flex items-center gap-2 px-3.5 py-2 bg-[var(--chrome-bg-900)] border border-[var(--chrome-border-800)] rounded-xl text-xs font-semibold text-[var(--chrome-text-400)] hover:text-[var(--chrome-text-white)] hover:border-[var(--chrome-border-700)] transition-all shrink-0"
         >
           <RefreshCcw size={14} className={loading ? 'animate-spin' : ''} />
           {t('threatIntel.refreshLabel')} {lastRefreshed.toLocaleTimeString()}
@@ -270,16 +270,16 @@ export const ThreatIntel: React.FC = () => {
           { name: t('threatIntel.statTotalFindings'), value: stats.total, icon: Sparkles, color: 'text-blue-400', bg: 'bg-blue-500/10' },
           { name: t('threatIntel.statCritical'), value: stats.critical, icon: ShieldAlert, color: 'text-red-500', bg: 'bg-red-500/10' },
           { name: t('threatIntel.statAvgRiskScore'), value: stats.avgScore, icon: Gauge, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-          { name: t('threatIntel.statActiveCorrelations'), value: stats.correlations, icon: Share2, color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+          { name: t('threatIntel.statActiveCorrelations'), value: stats.correlations, icon: Share2, color: 'text-[var(--accent-cyan-soft)]', bg: 'bg-cyan-500/10' },
         ].map((tile) => {
           const Icon = tile.icon;
           return (
-            <div key={tile.name} className="card rounded-2xl p-4 border border-gray-800">
+            <div key={tile.name} className="card rounded-2xl p-4 border border-[var(--chrome-border-800)]">
               <div className={`w-8 h-8 rounded-lg ${tile.bg} ${tile.color} flex items-center justify-center mb-2`}>
                 <Icon size={15} />
               </div>
-              <h3 className="text-2xl font-extrabold text-white count-up">{tile.value}</h3>
-              <p className="text-xxs text-gray-500 uppercase font-semibold mt-0.5">{tile.name}</p>
+              <h3 className="text-2xl font-extrabold text-[var(--chrome-text-white)] count-up">{tile.value}</h3>
+              <p className="text-xxs text-[var(--chrome-text-500)] uppercase font-semibold mt-0.5">{tile.name}</p>
             </div>
           );
         })}
@@ -287,16 +287,16 @@ export const ThreatIntel: React.FC = () => {
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Findings feed */}
-        <div className="xl:col-span-2 glass rounded-2xl border border-gray-800 overflow-hidden">
-          <div className="p-4 border-b border-gray-800 flex items-center justify-between">
+        <div className="xl:col-span-2 glass rounded-2xl border border-[var(--chrome-border-800)] overflow-hidden">
+          <div className="p-4 border-b border-[var(--chrome-border-800)] flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[var(--chrome-text-white)] flex items-center gap-2">
                 <TrendingUp size={14} className="text-blue-400" /> {t('threatIntel.rankedFindings')}
               </h3>
-              <p className="text-xxs text-gray-500 mt-0.5">{t('threatIntel.sortedHint')}</p>
+              <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{t('threatIntel.sortedHint')}</p>
             </div>
             {sensorStats && (
-              <span className="text-xxs text-gray-500">
+              <span className="text-xxs text-[var(--chrome-text-500)]">
                 {sensorStats.detections_24h}{t('threatIntel.detectionsLabel')} {sensorStats.identified_hits} {t('threatIntel.identifiedLabel')}
               </span>
             )}
@@ -319,24 +319,24 @@ export const ThreatIntel: React.FC = () => {
                         <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border shrink-0 ${SEVERITY_STYLE[f.severity]}`}>
                           {f.severity}
                         </span>
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{t(meta.labelKey)}</span>
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-[var(--chrome-text-500)]">{t(meta.labelKey)}</span>
                         {f.sourceCount > 1 && (
-                          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                          <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-cyan-500/10 text-[var(--accent-cyan-soft)] border border-cyan-500/20">
                             {f.sourceCount} {t('threatIntel.sourcesSuffix')}
                           </span>
                         )}
-                        <span className="text-xxs text-gray-600 ml-auto shrink-0">{new Date(f.timestamp).toLocaleString()}</span>
+                        <span className="text-xxs text-[var(--chrome-text-600)] ml-auto shrink-0">{new Date(f.timestamp).toLocaleString()}</span>
                       </div>
-                      <p className="text-sm font-semibold text-gray-200 mt-1">{f.title}</p>
-                      <p className="text-xs text-gray-500 mt-1 leading-relaxed">{f.description}</p>
+                      <p className="text-sm font-semibold text-[var(--chrome-text-200)] mt-1">{f.title}</p>
+                      <p className="text-xs text-[var(--chrome-text-500)] mt-1 leading-relaxed">{f.description}</p>
                       <div className="flex items-center gap-2 mt-2">
-                        <div className="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden max-w-[160px]">
+                        <div className="flex-1 h-1.5 bg-[var(--chrome-bg-800)] rounded-full overflow-hidden max-w-[160px]">
                           <div
                             className="h-full rounded-full"
                             style={{ width: `${f.score}%`, backgroundColor: meta.color }}
                           />
                         </div>
-                        <span className="text-xs font-bold text-white">{f.score}</span>
+                        <span className="text-xs font-bold text-[var(--chrome-text-white)]">{f.score}</span>
                       </div>
                       <p className="text-xxs text-blue-400 mt-2 flex items-center gap-1.5">
                         <Sparkles size={11} /> {f.action}
@@ -347,7 +347,7 @@ export const ThreatIntel: React.FC = () => {
               );
             })}
             {!loading && findings.length === 0 && (
-              <p className="text-xs text-gray-500 text-center py-10">{t('threatIntel.noFindings')}</p>
+              <p className="text-xs text-[var(--chrome-text-500)] text-center py-10">{t('threatIntel.noFindings')}</p>
             )}
             {loading && findings.length === 0 && (
               <div className="p-4 space-y-3">
@@ -360,10 +360,10 @@ export const ThreatIntel: React.FC = () => {
         </div>
 
         {/* Risk distribution */}
-        <div className="glass rounded-2xl border border-gray-800 p-5">
+        <div className="glass rounded-2xl border border-[var(--chrome-border-800)] p-5">
           <div className="mb-3">
-            <h3 className="text-sm font-bold text-white">{t('threatIntel.riskDistributionTitle')}</h3>
-            <p className="text-xxs text-gray-500 mt-0.5">{t('threatIntel.riskDistributionHint')}</p>
+            <h3 className="text-sm font-bold text-[var(--chrome-text-white)]">{t('threatIntel.riskDistributionTitle')}</h3>
+            <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{t('threatIntel.riskDistributionHint')}</p>
           </div>
           {categoryDistribution.length > 0 ? (
             <ResponsiveContainer width="100%" height={Math.max(180, categoryDistribution.length * 46)}>
@@ -390,17 +390,17 @@ export const ThreatIntel: React.FC = () => {
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <p className="text-xs text-gray-500 text-center py-10">{t('threatIntel.noFindingsYet')}</p>
+            <p className="text-xs text-[var(--chrome-text-500)] text-center py-10">{t('threatIntel.noFindingsYet')}</p>
           )}
 
-          <div className="mt-4 pt-4 border-t border-gray-800 space-y-2">
+          <div className="mt-4 pt-4 border-t border-[var(--chrome-border-800)] space-y-2">
             {categoryDistribution.map((c) => (
               <div key={c.category} className="flex items-center justify-between text-xxs">
-                <span className="flex items-center gap-2 text-gray-400">
+                <span className="flex items-center gap-2 text-[var(--chrome-text-400)]">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: c.color }} />
                   {c.label}
                 </span>
-                <span className="font-bold text-gray-300">{c.count}</span>
+                <span className="font-bold text-[var(--chrome-text-300)]">{c.count}</span>
               </div>
             ))}
           </div>

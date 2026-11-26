@@ -2,8 +2,7 @@ import apiClient from './client';
 
 // Alert Center — alerts feed, alert rules (admin-only CRUD) and the entity
 // watchlist. Backend shapes are used directly (snake_case), matching the
-// pattern in sensors.ts / audit.ts. Every read falls back to demo data if the
-// API is unreachable so the page is still demonstrable offline.
+// pattern in sensors.ts / audit.ts. Failed reads propagate to the caller.
 
 export type AlertSeverity = 'critical' | 'high' | 'medium' | 'low';
 
@@ -37,11 +36,13 @@ export interface AlertsListParams {
   limit?: number;
 }
 
-export type AlertRuleType = 'watchlist_detection' | 'threat_class' | 'risk_threshold';
+export type AlertRuleType = 'watchlist_detection' | 'threat_class' | 'risk_threshold' | 'audit_anomaly';
 
 export interface AlertRuleParams {
   classes?: string[];
   min_score?: number;
+  window_minutes?: number;
+  threshold?: number;
 }
 
 export interface AlertRule {
@@ -74,35 +75,6 @@ async function unwrap<T>(p: Promise<{ data: { data: T } }>): Promise<T> {
   return (await p).data.data;
 }
 
-const MOCK_ALERTS: Alert[] = [
-  {
-    id: 'mock-alert-1', rule_id: 'rule-seed-watchlist', rule_name: 'Watchlist Sensor Hit',
-    severity: 'high', title: 'Watchlisted entity detected',
-    message: 'A watchlisted entity was picked up by a sensor.',
-    entity_id: 'ent-003', detection_id: 'det-008',
-    acknowledged: true, ack_by: 'admin@platform.io', ack_at: new Date().toISOString(),
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'mock-alert-2', rule_id: 'rule-seed-risk', rule_name: 'High Risk Entity (>=80)',
-    severity: 'medium', title: 'High risk entity',
-    message: 'An entity crossed the configured risk threshold.',
-    entity_id: 'ent-018',
-    acknowledged: false,
-    created_at: new Date().toISOString(),
-  },
-];
-
-const MOCK_RULES: AlertRule[] = [
-  { id: 'rule-seed-watchlist', name: 'Watchlist Sensor Hit', type: 'watchlist_detection', enabled: true, severity: 'high', params: {}, created_at: new Date().toISOString() },
-  { id: 'rule-seed-threat', name: 'Hostile Threat Classification', type: 'threat_class', enabled: true, severity: 'critical', params: { classes: ['hostile'] }, created_at: new Date().toISOString() },
-  { id: 'rule-seed-risk', name: 'High Risk Entity (>=80)', type: 'risk_threshold', enabled: true, severity: 'medium', params: { min_score: 80 }, created_at: new Date().toISOString() },
-];
-
-const MOCK_WATCHLIST: WatchlistEntry[] = [
-  { id: 'mock-wl-1', entity_id: 'ent-009', entity_label: 'Timur Umarov', note: 'High-priority target.', created_by: 'admin@platform.io', created_at: new Date().toISOString() },
-];
-
 export const alertsApi = {
   list: async (params: AlertsListParams = {}): Promise<AlertsPage> => {
     const query: Record<string, string | number> = {
@@ -111,27 +83,18 @@ export const alertsApi = {
     };
     if (params.severity) query.severity = params.severity;
     if (params.acknowledged !== undefined) query.acknowledged = String(params.acknowledged);
-    try {
-      const res = await apiClient.get('/v1/alerts', { params: query });
-      const body = res.data as { data: Alert[]; meta?: { page: number; limit: number; total: number } };
-      const items = body.data ?? [];
-      const meta = body.meta ?? { page: query.page as number, limit: query.limit as number, total: items.length };
-      return { items, page: meta.page, limit: meta.limit, total: meta.total };
-    } catch {
-      return { items: MOCK_ALERTS, page: 1, limit: params.limit ?? 20, total: MOCK_ALERTS.length };
-    }
+    const res = await apiClient.get('/v1/alerts', { params: query });
+    const body = res.data as { data: Alert[]; meta?: { page: number; limit: number; total: number } };
+    const items = body.data ?? [];
+    const meta = body.meta ?? { page: query.page as number, limit: query.limit as number, total: items.length };
+    return { items, page: meta.page, limit: meta.limit, total: meta.total };
   },
 
   ack: async (id: string): Promise<Alert> => unwrap<Alert>(apiClient.patch(`/v1/alerts/${id}/ack`)),
 
   rules: {
     list: async (): Promise<AlertRule[]> => {
-      try {
-        const data = await unwrap<AlertRule[] | null>(apiClient.get('/v1/alerts/rules'));
-        return data?.length ? data : MOCK_RULES;
-      } catch {
-        return MOCK_RULES;
-      }
+      return (await unwrap<AlertRule[] | null>(apiClient.get('/v1/alerts/rules'))) ?? [];
     },
     create: async (input: AlertRuleInput): Promise<AlertRule> =>
       unwrap<AlertRule>(apiClient.post('/v1/alerts/rules', input)),
@@ -145,12 +108,7 @@ export const alertsApi = {
 
 export const watchlistApi = {
   list: async (): Promise<WatchlistEntry[]> => {
-    try {
-      const data = await unwrap<WatchlistEntry[] | null>(apiClient.get('/v1/watchlist'));
-      return data?.length ? data : MOCK_WATCHLIST;
-    } catch {
-      return MOCK_WATCHLIST;
-    }
+    return (await unwrap<WatchlistEntry[] | null>(apiClient.get('/v1/watchlist'))) ?? [];
   },
   add: async (input: WatchlistInput): Promise<WatchlistEntry> =>
     unwrap<WatchlistEntry>(apiClient.post('/v1/watchlist', input)),

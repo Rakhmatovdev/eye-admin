@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/nexus-icon.svg" />
@@ -8,6 +8,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <!-- Reads the persisted theme and adds .light before first paint, so
+         there's no flash of the wrong theme (dark is the default, no class
+         needed for it — see src/index.css / src/store/themeStore.ts). -->
+    <script>
+      try{var s=JSON.parse(localStorage.getItem('nexus-theme')||'null');if(s&&s.state&&s.state.theme==='light'){document.documentElement.classList.add('light');}}catch(e){}
+    </script>
   </head>
   <body>
     <div id="root"></div>

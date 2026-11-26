@@ -9,7 +9,7 @@ import type { TKey } from '../lib/i18n';
 function statusTextClass(status: Agent['status']): string {
   if (status === 'online') return 'text-green-400';
   if (status === 'degraded' || status === 'updating') return 'text-amber-400';
-  return 'text-red-400';
+  return 'text-[var(--accent-red-soft)]';
 }
 
 function statusFillColor(status: Agent['status']): string {
@@ -79,10 +79,10 @@ export const RemoteAgents: React.FC = () => {
       {/* Title Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)] flex items-center gap-2">
             {t('remoteAgents.title')}
           </h1>
-          <p className="text-gray-400 text-sm mt-1">{t('remoteAgents.subtitle')}</p>
+          <p className="text-[var(--chrome-text-400)] text-sm mt-1">{t('remoteAgents.subtitle')}</p>
         </div>
       </div>
 
@@ -94,16 +94,16 @@ export const RemoteAgents: React.FC = () => {
               key={agent.id}
               onClick={() => handleSelectAgent(agent)}
               className={`glass p-5 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between h-44 card-hover ${
-                selectedAgentId === agent.id ? 'border-blue-500/50 bg-blue-600/5' : 'border-gray-800'
+                selectedAgentId === agent.id ? 'border-blue-500/50 bg-blue-600/5' : 'border-[var(--chrome-border-800)]'
               }`}
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-gray-950 border border-gray-800 rounded-lg text-gray-400">
+                    <div className="p-1.5 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg text-[var(--chrome-text-400)]">
                       <Cpu size={16} />
                     </div>
-                    <span className="text-xxs text-gray-500 uppercase font-bold">{agent.type}</span>
+                    <span className="text-xxs text-[var(--chrome-text-500)] uppercase font-bold">{agent.type}</span>
                   </div>
                   {/* Status dot */}
                   <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${statusTextClass(agent.status)}`}>
@@ -112,11 +112,11 @@ export const RemoteAgents: React.FC = () => {
                   </span>
                 </div>
 
-                <h4 className="font-bold text-sm text-gray-200 mt-1 leading-snug">{agent.name}</h4>
-                <p className="text-xxs text-gray-500 mt-0.5">{agent.platform} • {agent.location}</p>
+                <h4 className="font-bold text-sm text-[var(--chrome-text-200)] mt-1 leading-snug">{agent.name}</h4>
+                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{agent.platform} • {agent.location}</p>
               </div>
 
-              <div className="pt-2 border-t border-gray-800/40 flex justify-between items-center text-xxs text-gray-500">
+              <div className="pt-2 border-t border-[color-mix(in_srgb,var(--chrome-border-800)_40%,transparent)] flex justify-between items-center text-xxs text-[var(--chrome-text-500)]">
                 <span className="truncate max-w-[150px]">CPU {agent.cpuUsage}% • MEM {agent.memUsage}%</span>
                 <span>{heartbeatAgo(agent.lastHeartbeat, t)}</span>
               </div>
@@ -125,22 +125,22 @@ export const RemoteAgents: React.FC = () => {
         </div>
 
         {/* Command Panel & Live terminal logs */}
-        <div className="glass p-5 rounded-2xl border border-gray-800 flex flex-col justify-between h-96">
+        <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)] flex flex-col justify-between h-96">
           {activeAgent ? (
             <div className="space-y-4 flex-1 flex flex-col justify-between">
               <div>
-                <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                <h4 className="font-bold text-sm text-[var(--chrome-text-white)] flex items-center gap-2">
                   <Terminal size={14} className="text-blue-500" />
                   {t('remoteAgents.remoteLabel')} {activeAgent.name}
                 </h4>
-                <p className="text-xxs text-gray-500 mt-0.5">{t('remoteAgents.firmwareLabel')} {activeAgent.version} • {t('remoteAgents.locationLabel')} {activeAgent.location}</p>
+                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{t('remoteAgents.firmwareLabel')} {activeAgent.version} • {t('remoteAgents.locationLabel')} {activeAgent.location}</p>
 
                 {/* Dropdown & Dispatch command */}
                 <div className="flex gap-2 mt-4">
                   <select
                     value={cmd}
                     onChange={e => setCmd(e.target.value)}
-                    className="flex-1 bg-gray-950 border border-gray-800 rounded-lg px-2 py-1.5 text-xs text-gray-300 focus:outline-none"
+                    className="flex-1 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg px-2 py-1.5 text-xs text-[var(--chrome-text-300)] focus:outline-none"
                   >
                     <option value="restart">{t('remoteAgents.cmdRestart')}</option>
                     <option value="update">{t('remoteAgents.cmdUpdate')}</option>
@@ -158,14 +158,14 @@ export const RemoteAgents: React.FC = () => {
               </div>
 
               {/* Console Logs */}
-              <div className="flex-1 mt-4 bg-gray-950 border border-gray-800 rounded-xl p-3 font-mono text-[10px] text-green-500 overflow-y-auto no-scrollbar max-h-44 space-y-1">
+              <div className="flex-1 mt-4 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-xl p-3 font-mono text-[10px] text-green-500 overflow-y-auto no-scrollbar max-h-44 space-y-1">
                 {logs.map((log, idx) => (
                   <div key={idx} className="leading-normal">{log}</div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="h-full flex flex-col items-center justify-center text-center text-gray-500 space-y-2">
+            <div className="h-full flex flex-col items-center justify-center text-center text-[var(--chrome-text-500)] space-y-2">
               <Terminal size={32} />
               <p className="text-xs">{t('remoteAgents.emptyState')}</p>
             </div>

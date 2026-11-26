@@ -20,10 +20,10 @@ interface SecurityChartsProps {
 
 export const SecurityChart: React.FC<SecurityChartsProps> = ({ overview }) => {
   return (
-    <div className="glass p-5 rounded-2xl border border-gray-800">
+    <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
       <div className="mb-3">
-        <h3 className="text-sm font-bold text-white">Incident Volume — 7 Day Trend</h3>
-        <p className="text-xxs text-gray-500 mt-0.5">Stacked by severity, daily count</p>
+        <h3 className="text-sm font-bold text-[var(--chrome-text-white)]">Incident Volume — 7 Day Trend</h3>
+        <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">Stacked by severity, daily count</p>
       </div>
       <ResponsiveContainer width="100%" height={220}>
         <AreaChart data={overview.trend} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
@@ -62,10 +62,10 @@ export const SecurityChart: React.FC<SecurityChartsProps> = ({ overview }) => {
 export const SeverityDonut: React.FC<SecurityChartsProps> = ({ overview }) => {
   const total = overview.severityBreakdown.reduce((s, d) => s + d.value, 0);
   return (
-    <div className="glass p-5 rounded-2xl border border-gray-800">
+    <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
       <div className="mb-1">
-        <h3 className="text-sm font-bold text-white">Open Incidents by Severity</h3>
-        <p className="text-xxs text-gray-500 mt-0.5">Current snapshot</p>
+        <h3 className="text-sm font-bold text-[var(--chrome-text-white)]">Open Incidents by Severity</h3>
+        <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">Current snapshot</p>
       </div>
       <div className="relative">
         <ResponsiveContainer width="100%" height={200}>
@@ -87,13 +87,13 @@ export const SeverityDonut: React.FC<SecurityChartsProps> = ({ overview }) => {
             <Legend
               verticalAlign="bottom"
               height={24}
-              formatter={(value) => <span className="text-xxs text-gray-400 capitalize">{value}</span>}
+              formatter={(value) => <span className="text-xxs text-[var(--chrome-text-400)] capitalize">{value}</span>}
             />
           </PieChart>
         </ResponsiveContainer>
         <div className="absolute top-[38%] left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-none">
-          <p className="text-2xl font-extrabold text-white leading-none">{total}</p>
-          <p className="text-xxs text-gray-500 mt-0.5">open</p>
+          <p className="text-2xl font-extrabold text-[var(--chrome-text-white)] leading-none">{total}</p>
+          <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">open</p>
         </div>
       </div>
     </div>

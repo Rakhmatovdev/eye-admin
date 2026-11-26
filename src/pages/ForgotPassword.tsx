@@ -41,19 +41,19 @@ export const ForgotPassword: React.FC = () => {
         <LocaleSwitcher />
       </div>
 
-      <div className="w-full max-w-md glass p-8 rounded-2xl shadow-2xl relative overflow-hidden border border-gray-800">
+      <div className="w-full max-w-md glass p-8 rounded-2xl shadow-2xl relative overflow-hidden border border-[var(--chrome-border-800)]">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-cyan-500 to-purple-500" />
 
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-blue-600/10 text-blue-500 rounded-xl flex items-center justify-center mx-auto mb-3 border border-blue-500/20">
             <MailQuestion size={24} />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">{t('forgotPassword.title')}</h2>
-          <p className="text-gray-400 text-xs mt-1">{t('forgotPassword.subtitle')}</p>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)]">{t('forgotPassword.title')}</h2>
+          <p className="text-[var(--chrome-text-400)] text-xs mt-1">{t('forgotPassword.subtitle')}</p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2.5 rounded-lg text-xs font-semibold">
+          <div className="mb-4 bg-red-500/10 border border-red-500/20 text-[var(--accent-red-soft)] px-4 py-2.5 rounded-lg text-xs font-semibold">
             {error}
           </div>
         )}
@@ -69,7 +69,7 @@ export const ForgotPassword: React.FC = () => {
               </div>
             )}
             <div className="text-center">
-              <Link to="/login" className="text-xxs text-gray-500 hover:text-blue-400 transition-all">
+              <Link to="/login" className="text-xxs text-[var(--chrome-text-500)] hover:text-blue-400 transition-all">
                 {t('forgotPassword.backToLogin')}
               </Link>
             </div>
@@ -83,7 +83,7 @@ export const ForgotPassword: React.FC = () => {
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--chrome-text-400)] uppercase tracking-wider mb-1.5">
                 {t('forgotPassword.emailLabel')}
               </label>
               <input
@@ -104,7 +104,7 @@ export const ForgotPassword: React.FC = () => {
               {forgotM.isPending ? t('forgotPassword.submitting') : t('forgotPassword.submit')}
             </button>
             <div className="text-center mt-4">
-              <Link to="/login" className="text-xxs text-gray-500 hover:text-blue-400 transition-all">
+              <Link to="/login" className="text-xxs text-[var(--chrome-text-500)] hover:text-blue-400 transition-all">
                 {t('forgotPassword.backToLogin')}
               </Link>
             </div>

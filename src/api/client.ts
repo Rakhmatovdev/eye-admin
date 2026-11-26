@@ -4,25 +4,27 @@ import { useAuthStore } from '../store/authStore';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
+// Auth rides on the HttpOnly access_token/refresh_token cookies the backend
+// sets on login/refresh (see backend's internal/auth/handler.go).
+// withCredentials is what makes the browser actually attach/accept them on
+// this cross-origin call (this panel calls the API directly, no proxy).
 export const apiClient = axios.create({
   baseURL: `${API_URL}/api`,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
 });
 
-// Request interceptor — attach token
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = useAuthStore.getState().token;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+export function apiErrorMessage(error: unknown, fallback = 'Request failed'): string {
+  if (axios.isAxiosError(error)) {
+    const message=error.response?.data?.error?.message || error.message || fallback;
+    const requestID=error.response?.headers?.['x-request-id'];
+    return typeof requestID==='string' && /^[A-Za-z0-9_-]{1,100}$/.test(requestID)?message+' · Request ID: '+requestID:message;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
 
 type RetriableConfig = AxiosRequestConfig & { _retry?: boolean };
 
@@ -40,30 +42,18 @@ export function isAuthEndpoint(url?: string): boolean {
 
 // Single-flight refresh: concurrent 401s share one in-flight `/auth/refresh`
 // call instead of each firing their own.
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<void> | null = null;
 
-async function performRefresh(): Promise<string | null> {
-  const refreshToken = useAuthStore.getState().refreshToken;
-  if (!refreshToken) return null;
-  try {
+async function performRefresh(): Promise<void> {
+    // No body, no response tokens to read — the browser sends the
+    // refresh_token cookie automatically (scoped to Path=/api/v1/auth) and
+    // the backend responds with fresh Set-Cookie headers for both cookies.
     // Plain axios (not apiClient) — avoids re-entering the response
-    // interceptor and doesn't need the (possibly expired) access token.
-    const res = await axios.post(`${API_URL}/api/v1/auth/refresh`, {
-      refresh_token: refreshToken,
-    });
-    const accessToken = res.data?.data?.access_token as string | undefined;
-    if (!accessToken) return null;
-    // The backend rotates the refresh token on every refresh — persist the
-    // new one or the next silent refresh would fail against the revoked one.
-    const newRefreshToken = res.data?.data?.refresh_token as string | undefined;
-    useAuthStore.getState().setAccessToken(accessToken, newRefreshToken ?? null);
-    return accessToken;
-  } catch {
-    return null;
-  }
+    // interceptor below.
+    await axios.post(`${API_URL}/api/v1/auth/refresh`, undefined, { withCredentials: true, timeout: 15000 });
 }
 
-function getRefreshedToken(): Promise<string | null> {
+function getRefreshedSession(): Promise<void> {
   if (!refreshPromise) {
     refreshPromise = performRefresh().finally(() => {
       refreshPromise = null;
@@ -98,18 +88,16 @@ apiClient.interceptors.response.use(
     }
 
     originalRequest._retry = true;
-    const newToken = await getRefreshedToken();
-
-    if (newToken) {
-      originalRequest.headers = {
-        ...(originalRequest.headers || {}),
-        Authorization: `Bearer ${newToken}`,
-      };
-      return apiClient(originalRequest);
+    try {
+      await getRefreshedSession();
+    } catch (refreshError) {
+      if (axios.isAxiosError(refreshError) && refreshError.response?.status === 401) {
+        redirectToLogin();
+        return Promise.reject(error);
+      }
+      return Promise.reject(refreshError);
     }
-
-    redirectToLogin();
-    return Promise.reject(error);
+    return apiClient(originalRequest);
   }
 );
 

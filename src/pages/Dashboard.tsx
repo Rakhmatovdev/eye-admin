@@ -25,7 +25,7 @@ import { sensorsApi } from '../api/sensors';
 import { militaryApi } from '../api/military';
 import { usersApi } from '../api/users';
 import { entitiesApi } from '../api/entities';
-import { alertsApi, type AlertSeverity } from '../api/alerts';
+import { type AlertSeverity } from '../api/alerts';
 import { useLiveAlerts } from '../hooks/useLiveAlerts';
 import { useT } from '../hooks/useT';
 
@@ -40,16 +40,9 @@ export const Dashboard: React.FC = () => {
   const { data: milStats } = useQuery({ queryKey: ['dash-mil'], queryFn: militaryApi.stats });
   const { data: users } = useQuery({ queryKey: ['dash-users'], queryFn: () => usersApi.getUsers() });
   const { data: entityTypes } = useQuery({ queryKey: ['dash-types'], queryFn: entitiesApi.getEntityTypes });
-  const { data: recentAlertsPage } = useQuery({ queryKey: ['dash-alerts'], queryFn: () => alertsApi.list({ limit: 5 }) });
-  const { alerts: liveAlerts, status: liveAlertsStatus } = useLiveAlerts(5);
-
-  // Merge WS-pushed alerts (newest first) with the initial REST page, deduping
-  // by id so a live frame that arrives just before the query resolves doesn't
-  // show up twice.
-  const recentAlerts = [
-    ...liveAlerts,
-    ...(recentAlertsPage?.items ?? []).filter((a) => !liveAlerts.some((la) => la.id === a.id)),
-  ].slice(0, 5);
+  // Use the latest authorized page as the source of truth. Retaining old
+  // unioned records could resurrect alerts removed by a clearance change.
+  const { alerts: recentAlerts, status: liveAlertsStatus, error: alertsError, loading: alertsLoading } = useLiveAlerts(5);
 
   const stats = [
     { name: t('dashboard.statTotalUsers'), value: users ? String(users.length) : '—', icon: Users, trend: 'live', up: true, color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -82,17 +75,17 @@ export const Dashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-gradient-to-r from-gray-900 to-slate-900 border border-gray-800 rounded-2xl relative overflow-hidden">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-gradient-to-r from-gray-900 to-slate-900 border border-[var(--chrome-border-800)] rounded-2xl relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-blue-600/5 rounded-full blur-3xl" />
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)] flex items-center gap-2">
             {t('dashboard.title')} <span className="live-dot w-2.5 h-2.5 bg-green-500 rounded-full inline-block" />
           </h1>
-          <p className="text-gray-400 text-sm mt-1">{t('dashboard.subtitle')}</p>
+          <p className="text-[var(--chrome-text-400)] text-sm mt-1">{t('dashboard.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2 bg-gray-800/80 px-4 py-2 rounded-xl border border-gray-700/50">
+        <div className="flex items-center gap-2 bg-[color-mix(in_srgb,var(--chrome-bg-800)_80%,transparent)] px-4 py-2 rounded-xl border border-[color-mix(in_srgb,var(--chrome-border-700)_50%,transparent)]">
           <TrendingUp size={16} className="text-blue-400" />
-          <span className="text-xs font-semibold text-gray-300">{t('dashboard.allNodesOperational')}</span>
+          <span className="text-xs font-semibold text-[var(--chrome-text-300)]">{t('dashboard.allNodesOperational')}</span>
         </div>
       </div>
 
@@ -101,10 +94,10 @@ export const Dashboard: React.FC = () => {
         {stats.map((stat, idx) => {
           const Icon = stat.icon;
           return (
-            <div key={idx} className="glass p-5 rounded-2xl border border-gray-800 flex items-center justify-between card-hover">
+            <div key={idx} className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)] flex items-center justify-between card-hover">
               <div className="space-y-1">
-                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{stat.name}</span>
-                <h3 className="text-3xl font-extrabold text-white">{stat.value}</h3>
+                <span className="text-xs font-semibold text-[var(--chrome-text-400)] uppercase tracking-wider">{stat.name}</span>
+                <h3 className="text-3xl font-extrabold text-[var(--chrome-text-white)]">{stat.value}</h3>
                 <div className="flex items-center gap-1.5 mt-2">
                   {stat.up ? (
                     <ArrowUpRight size={14} className="text-green-500" />
@@ -112,10 +105,10 @@ export const Dashboard: React.FC = () => {
                     <ArrowDownRight size={14} className="text-red-500" />
                   )}
                   <span className={`text-xs font-bold ${stat.up ? 'text-green-500' : 'text-red-500'}`}>{stat.trend}</span>
-                  <span className="text-xxs text-gray-500 font-medium">{t('dashboard.vsLastMonth')}</span>
+                  <span className="text-xxs text-[var(--chrome-text-500)] font-medium">{t('dashboard.vsLastMonth')}</span>
                 </div>
               </div>
-              <div className={`w-12 h-12 rounded-xl ${stat.bg} ${stat.color} flex items-center justify-center border border-gray-800`}>
+              <div className={`w-12 h-12 rounded-xl ${stat.bg} ${stat.color} flex items-center justify-center border border-[var(--chrome-border-800)]`}>
                 <Icon size={22} />
               </div>
             </div>
@@ -125,8 +118,8 @@ export const Dashboard: React.FC = () => {
 
       {/* Chart Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 glass p-5 rounded-2xl border border-gray-800">
-          <h4 className="text-base font-bold text-white mb-4">{t('dashboard.trafficTitle')}</h4>
+        <div className="lg:col-span-2 glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
+          <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4">{t('dashboard.trafficTitle')}</h4>
           <div className="h-80">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={trafficData}>
@@ -146,9 +139,9 @@ export const Dashboard: React.FC = () => {
           </div>
         </div>
 
-        <div className="glass p-5 rounded-2xl border border-gray-800 flex flex-col justify-between">
+        <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)] flex flex-col justify-between">
           <div>
-            <h4 className="text-base font-bold text-white mb-4">{t('dashboard.ontologyChartTitle')}</h4>
+            <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4">{t('dashboard.ontologyChartTitle')}</h4>
             <div className="h-60 flex items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -174,7 +167,7 @@ export const Dashboard: React.FC = () => {
             {entityData.map((item, idx) => (
               <div key={idx} className="flex items-center gap-2 text-xs">
                 <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: item.color }} />
-                <span className="text-gray-400">{item.name} ({item.value})</span>
+                <span className="text-[var(--chrome-text-400)]">{item.name} ({item.value})</span>
               </div>
             ))}
           </div>
@@ -184,36 +177,38 @@ export const Dashboard: React.FC = () => {
       {/* Underworld / Lower Sections */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {/* Recent live alerts */}
-        <div className="glass p-5 rounded-2xl border border-gray-800">
-          <h4 className="text-base font-bold text-white mb-4 flex items-center gap-2">
+        <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
+          <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4 flex items-center gap-2">
             {t('dashboard.liveAlertsTitle')}
-            <span className={`w-2 h-2 rounded-full ${liveAlertsStatus === 'live' ? 'live-dot bg-green-500' : 'bg-gray-600'}`} title={liveAlertsStatus} />
+            <span className={`w-2 h-2 rounded-full ${liveAlertsStatus === 'live' ? 'live-dot bg-green-500' : 'bg-[var(--chrome-bg-600)]'}`} title={liveAlertsStatus} />
           </h4>
           <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
             {recentAlerts.map((a) => (
               <div key={a.id} className="flex items-start gap-2.5 text-sm">
                 <span className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${ALERT_SEVERITY_DOT[a.severity]}`} />
                 <div className="min-w-0">
-                  <p className="font-medium text-gray-200 truncate">{a.title}</p>
-                  <p className="text-xxs text-gray-500 truncate">{a.rule_name} &middot; {new Date(a.created_at).toLocaleTimeString()}</p>
+                  <p className="font-medium text-[var(--chrome-text-200)] truncate">{a.title}</p>
+                  <p className="text-xxs text-[var(--chrome-text-500)] truncate">{a.rule_name} &middot; {new Date(a.created_at).toLocaleTimeString()}</p>
                 </div>
               </div>
             ))}
-            {recentAlerts.length === 0 && <p className="text-xs text-gray-600 text-center py-6">{t('dashboard.noLiveAlerts')}</p>}
+            {alertsError && <p role="alert" className="text-xs text-amber-400 text-center py-6">{t('common.error')}</p>}
+            {alertsLoading && <p className="text-xs text-[var(--chrome-text-400)] text-center py-6">{t('common.loading')}</p>}
+            {!alertsError && !alertsLoading && recentAlerts.length === 0 && <p className="text-xs text-[var(--chrome-text-600)] text-center py-6">{t('dashboard.noLiveAlerts')}</p>}
           </div>
         </div>
 
         {/* Recent Incidents */}
-        <div className="glass p-5 rounded-2xl border border-gray-800">
-          <h4 className="text-base font-bold text-white mb-4 flex items-center gap-2">
+        <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
+          <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4 flex items-center gap-2">
             {t('dashboard.threatIndicatorsTitle')} <span className="live-dot-red w-2 h-2 bg-red-500 rounded-full" />
           </h4>
           <div className="divide-y divide-gray-800 space-y-3">
             {recentIncidents.map(inc => (
               <div key={inc.id} className="pt-3 flex items-center justify-between text-sm">
                 <div>
-                  <h5 className="font-semibold text-gray-200">{inc.title}</h5>
-                  <p className="text-xs text-gray-500">{t('dashboard.targetLabel')} {inc.target} • {inc.time}</p>
+                  <h5 className="font-semibold text-[var(--chrome-text-200)]">{inc.title}</h5>
+                  <p className="text-xs text-[var(--chrome-text-500)]">{t('dashboard.targetLabel')} {inc.target} • {inc.time}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`px-2.5 py-0.5 rounded-full text-xxs font-bold ${
@@ -223,7 +218,7 @@ export const Dashboard: React.FC = () => {
                   }`}>
                     {inc.severity}
                   </span>
-                  <span className="text-xs text-gray-400 font-medium">{inc.status}</span>
+                  <span className="text-xs text-[var(--chrome-text-400)] font-medium">{inc.status}</span>
                 </div>
               </div>
             ))}
@@ -231,8 +226,8 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* System Node Telemetry */}
-        <div className="glass p-5 rounded-2xl border border-gray-800">
-          <h4 className="text-base font-bold text-white mb-4">{t('dashboard.coreNodeServicesTitle')}</h4>
+        <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
+          <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4">{t('dashboard.coreNodeServicesTitle')}</h4>
           <div className="space-y-3.5">
             {[
               { name: 'PostgreSQL Relational DB', status: 'Healthy', ping: '12ms' },
@@ -243,11 +238,11 @@ export const Dashboard: React.FC = () => {
               <div key={idx} className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2.5">
                   <span className={`w-2.5 h-2.5 rounded-full ${node.lag ? 'live-dot-amber bg-amber-500' : 'live-dot bg-green-500'}`} />
-                  <span className="font-medium text-gray-300">{node.name}</span>
+                  <span className="font-medium text-[var(--chrome-text-300)]">{node.name}</span>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs font-bold text-gray-400">{node.status}</p>
-                  <p className="text-xxs text-gray-500">{node.ping}</p>
+                  <p className="text-xs font-bold text-[var(--chrome-text-400)]">{node.status}</p>
+                  <p className="text-xxs text-[var(--chrome-text-500)]">{node.ping}</p>
                 </div>
               </div>
             ))}

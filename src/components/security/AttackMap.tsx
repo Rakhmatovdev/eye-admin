@@ -25,19 +25,19 @@ export const AttackMap: React.FC<AttackMapProps> = ({ nodes }) => {
   const active = positioned.find((n) => n.id === hovered) ?? null;
 
   return (
-    <div className="glass rounded-2xl border border-gray-800 p-5">
+    <div className="glass rounded-2xl border border-[var(--chrome-border-800)] p-5">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-[var(--chrome-text-white)] flex items-center gap-2">
             <Globe2 size={15} className="text-blue-500" />
             Attack Surface Map
           </h3>
-          <p className="text-xxs text-gray-500 mt-0.5">Top offending sources, sized by incident volume</p>
+          <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">Top offending sources, sized by incident volume</p>
         </div>
         {active && (
           <div className="text-right">
-            <p className="text-xs font-mono font-bold text-white">{active.label}</p>
-            <p className="text-xxs text-gray-500">
+            <p className="text-xs font-mono font-bold text-[var(--chrome-text-white)]">{active.label}</p>
+            <p className="text-xxs text-[var(--chrome-text-500)]">
               {active.incidentCount} incident{active.incidentCount === 1 ? '' : 's'} · {active.kind === 'ip' ? 'external source' : 'internal asset'}
             </p>
           </div>
@@ -109,7 +109,7 @@ export const AttackMap: React.FC<AttackMapProps> = ({ nodes }) => {
         </svg>
 
         <div className="w-full lg:w-56 space-y-2 shrink-0">
-          <p className="text-xxs font-bold text-gray-500 uppercase flex items-center gap-1.5">
+          <p className="text-xxs font-bold text-[var(--chrome-text-500)] uppercase flex items-center gap-1.5">
             <Crosshair size={12} />
             Top Sources
           </p>
@@ -124,17 +124,17 @@ export const AttackMap: React.FC<AttackMapProps> = ({ nodes }) => {
                   onMouseEnter={() => setHovered(node.id)}
                   onMouseLeave={() => setHovered((h) => (h === node.id ? null : h))}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition-all cursor-default ${
-                    hovered === node.id ? 'border-gray-700 bg-gray-800/60' : 'border-transparent'
+                    hovered === node.id ? 'border-[var(--chrome-border-700)] bg-[color-mix(in_srgb,var(--chrome-bg-800)_60%,transparent)]' : 'border-transparent'
                   }`}
                 >
-                  <span className="font-mono text-gray-300 truncate">{node.label}</span>
+                  <span className="font-mono text-[var(--chrome-text-300)] truncate">{node.label}</span>
                   <span className="font-bold shrink-0 ml-2" style={{ color }}>
                     {node.incidentCount}
                   </span>
                 </div>
               );
             })}
-          {positioned.length === 0 && <p className="text-xxs text-gray-500">No external sources recorded.</p>}
+          {positioned.length === 0 && <p className="text-xxs text-[var(--chrome-text-500)]">No external sources recorded.</p>}
         </div>
       </div>
     </div>

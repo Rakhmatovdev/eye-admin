@@ -4,7 +4,7 @@ import apiClient from './client';
 // backend (no caching contract), so `list()` is also used as the "refresh"
 // action. Falls back to demo data if the API is unreachable.
 
-export type PatternType = 'co_location' | 'hub_entity' | 'threat_correlation' | 'burst_activity';
+export type PatternType = 'co_location' | 'hub_entity' | 'threat_correlation' | 'burst_activity' | 'statistical_outlier';
 
 export interface Pattern {
   id: string;

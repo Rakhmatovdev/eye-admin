@@ -1,0 +1,12 @@
+import {useEffect,useState} from 'react';
+import {useMutation,useQueryClient} from '@tanstack/react-query';
+import {integrationsApi,type Connector} from '../api/integrations';
+import {useLocaleStore} from '../store/localeStore';
+import {apiErrorMessage} from '../api/client';
+const copy={uz:{title:'Avtomatik sinxronlash',off:'Qo‘lda',save:'Jadvalni saqlash',next:'Keyingi urinish',success:'Oxirgi muvaffaqiyat',none:'Hali yo‘q',note:'Tashqi so‘rov 1 va 2 daqiqadan keyin qayta urinadi (jami 3 urinish). Import xatosida jadval tekshirish uchun to‘xtaydi. Backend ishlayotgan bo‘lishi kerak.'},en:{title:'Automatic sync',off:'Manual',save:'Save schedule',next:'Next attempt',success:'Last successful import',none:'None yet',note:'Fetch retries after 1 and 2 minutes (3 attempts total). Import errors pause the schedule for review. The backend must be running.'},ru:{title:'Автосинхронизация',off:'Вручную',save:'Сохранить расписание',next:'Следующая попытка',success:'Последний успешный импорт',none:'Пока нет',note:'Повтор запроса через 1 и 2 минуты (всего 3 попытки). Ошибка импорта приостанавливает расписание для проверки. Сервер должен работать.'}};
+export default function IntegrationSchedule({connector:c}:{connector:Connector}) {
+ const locale=useLocaleStore(s=>s.locale),t=copy[locale],qc=useQueryClient(),[minutes,setMinutes]=useState(c.interval_minutes??0);useEffect(()=>setMinutes(c.interval_minutes??0),[c.interval_minutes]);
+ const save=useMutation({mutationFn:()=>integrationsApi.schedule(c.id,minutes),onSuccess:()=>void qc.invalidateQueries({queryKey:['integrations']})});
+ const date=(s?:string)=>s?new Date(s).toLocaleString(locale):t.none;
+ return <section className="space-y-2 border-t border-[var(--chrome-border-800)] pt-4 text-sm"><label className="flex flex-wrap items-center gap-3">{t.title}<select className="rounded-lg bg-[var(--chrome-bg-950)] p-2" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>{[0,5,15,30,60,360,720,1440].map(m=><option key={m} value={m}>{m?`${m} min`:t.off}</option>)}</select><button disabled={save.isPending||minutes===(c.interval_minutes??0)} onClick={()=>save.mutate()}>{t.save}</button></label><p className="text-xs">{t.next}: {c.enabled&&(c.interval_minutes??0)>0?date(c.next_run_at):'—'} · {t.success}: {date(c.last_success_at)}</p>{c.last_sync_error&&<p role="alert" className="text-amber-400">{c.last_sync_error}</p>}{save.isError&&<p role="alert" className="text-red-400">{apiErrorMessage(save.error)}</p>}<p className="text-xs opacity-70">{t.note}</p></section>;
+}

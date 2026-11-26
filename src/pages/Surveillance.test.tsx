@@ -1,0 +1,19 @@
+import React from'react';
+import{describe,it,expect,vi,beforeEach,afterEach}from'vitest';
+import{render,screen,cleanup,waitFor}from'@testing-library/react';
+import userEvent from'@testing-library/user-event';
+import{QueryClient,QueryClientProvider}from'@tanstack/react-query';
+import{Surveillance}from'./Surveillance';
+import{sensorsApi,type Sensor}from'../api/sensors';
+import{useLocaleStore}from'../store/localeStore';
+vi.mock('../api/sensors',()=>({sensorsApi:{list:vi.fn(),stats:vi.fn(),detections:vi.fn(),create:vi.fn(),update:vi.fn(),remove:vi.fn()}}));
+const sensor:Sensor={id:'cam',name:'Camera Alpha',type:'camera',status:'online',area:'Airport',lat:41,lng:69,coverage_radius:300,resolution:'4K',classification:'internal',feed_url:'sim://cam',last_heartbeat:new Date(Date.now()-3600000).toISOString()};
+beforeEach(()=>{vi.resetAllMocks();useLocaleStore.getState().setLocale('en');vi.mocked(sensorsApi.list).mockResolvedValue([sensor]);vi.mocked(sensorsApi.stats).mockResolvedValue({total:1,online:1,degraded:0,offline:0,detections_24h:2,identified_hits:1});vi.mocked(sensorsApi.detections).mockResolvedValue([{id:'hit',sensor_id:'cam',sensor_name:'Camera Alpha',entity_id:'person',entity_name:'Known person',kind:'face_match',confidence:.8,area:'Airport',timestamp:new Date().toISOString()}]);});
+afterEach(()=>cleanup());
+function mount(){return render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0}}})}><Surveillance/></QueryClientProvider>);}
+describe('surveillance workflow',()=>{
+ it('labels simulated sources, heartbeat age and detection time, then filters the loaded records',async()=>{mount();await screen.findByRole('button',{name:'Camera Alpha'});expect(screen.getByText(/Simulated assets/)).toBeVisible();expect(screen.getByText('Heartbeat older than 15 minutes')).toBeVisible();expect(screen.getByText('Known person')).toBeVisible();await userEvent.type(screen.getByRole('textbox',{name:'Search sensor or area'}),'missing');expect(screen.getByText('No sensors match these filters.')).toBeVisible();await userEvent.clear(screen.getByRole('spinbutton',{name:'Minimum match score (%)'}));await userEvent.type(screen.getByRole('spinbutton',{name:'Minimum match score (%)'}),'90');expect(screen.queryByText('Known person')).not.toBeInTheDocument();});
+ it('shows read errors without claiming that no sensors exist',async()=>{vi.mocked(sensorsApi.list).mockRejectedValue(Error('down'));vi.mocked(sensorsApi.stats).mockRejectedValue(Error('down'));vi.mocked(sensorsApi.detections).mockRejectedValue(Error('down'));mount();await screen.findAllByRole('alert');expect(screen.queryByRole('button',{name:'Camera Alpha'})).not.toBeInTheDocument();expect(screen.queryByText('No sensors deployed.')).not.toBeInTheDocument();expect(screen.getAllByRole('button',{name:'Retry'})).toHaveLength(3);});
+ it('retry restores real records and pause is explicit',async()=>{vi.mocked(sensorsApi.list).mockRejectedValueOnce(Error('down'));mount();await screen.findByRole('alert');vi.mocked(sensorsApi.list).mockResolvedValue([sensor]);await userEvent.click(screen.getByRole('button',{name:'Retry'}));await screen.findByRole('button',{name:'Camera Alpha'});await userEvent.click(screen.getByRole('button',{name:'Pause'}));expect(screen.getByText('Refresh paused')).toBeVisible();});
+ it('delete failure remains visible and does not remove the sensor row',async()=>{vi.mocked(sensorsApi.remove).mockRejectedValue(Error('down'));const confirm=vi.spyOn(window,'confirm').mockReturnValue(true);mount();await screen.findByRole('button',{name:'Camera Alpha'});await userEvent.click(screen.getByRole('button',{name:/Decommission.*Camera Alpha/}));await waitFor(()=>expect(screen.getByText('Unable to remove the sensor.')).toBeVisible());expect(screen.getByRole('button',{name:'Camera Alpha'})).toBeVisible();confirm.mockRestore();});
+});

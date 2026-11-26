@@ -47,15 +47,15 @@ export const RiskGauge: React.FC<RiskGaugeProps> = ({ overview }) => {
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-4xl font-extrabold text-white count-up leading-none">{riskScore}</span>
+          <span className="text-4xl font-extrabold text-[var(--chrome-text-white)] count-up leading-none">{riskScore}</span>
           <span className="text-xxs font-bold tracking-widest mt-1.5" style={{ color }}>
             {LEVEL_LABEL[riskLevel]}
           </span>
         </div>
       </div>
       <div className="mt-3 text-center">
-        <p className="text-xxs text-gray-500 uppercase font-semibold tracking-wide">Composite Risk Score</p>
-        <p className={`text-xs font-semibold mt-1 flex items-center justify-center gap-1 ${trendGood ? 'text-green-400' : 'text-red-400'}`}>
+        <p className="text-xxs text-[var(--chrome-text-500)] uppercase font-semibold tracking-wide">Composite Risk Score</p>
+        <p className={`text-xs font-semibold mt-1 flex items-center justify-center gap-1 ${trendGood ? 'text-green-400' : 'text-[var(--accent-red-soft)]'}`}>
           <TrendIcon size={13} />
           {Math.abs(riskTrend)}% vs. prior period
         </p>

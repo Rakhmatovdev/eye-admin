@@ -10,8 +10,6 @@ import type {
   SecurityTrendPoint,
 } from '../types';
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const now = () => new Date();
 
 // ---------------------------------------------------------------------------
@@ -579,33 +577,19 @@ async function unwrap<T>(p: Promise<{ data: { data: T } }>): Promise<T> {
   return (await p).data.data;
 }
 
-// Fetch helpers: real backend, falling back to seeded demo data on any error.
+// Fetch helpers return authoritative server state. Empty and unavailable are
+// intentionally different: callers use the rejected promise to show an error.
 async function fetchIncidents(): Promise<SecurityIncident[]> {
-  try {
-    const data = await unwrap<BackendIncident[]>(apiClient.get('/v1/security/incidents'));
-    if (!data?.length) return MOCK_INCIDENTS;
-    return data.map(mapIncident);
-  } catch {
-    return MOCK_INCIDENTS;
-  }
+  const data = await unwrap<BackendIncident[]>(apiClient.get('/v1/security/incidents'));
+  return (data ?? []).map(mapIncident);
 }
 async function fetchVulnerabilities(): Promise<Vulnerability[]> {
-  try {
-    const data = await unwrap<BackendVuln[]>(apiClient.get('/v1/security/vulnerabilities'));
-    if (!data?.length) return MOCK_VULNERABILITIES;
-    return data.map(mapVuln);
-  } catch {
-    return MOCK_VULNERABILITIES;
-  }
+  const data = await unwrap<BackendVuln[]>(apiClient.get('/v1/security/vulnerabilities'));
+  return (data ?? []).map(mapVuln);
 }
 async function fetchBlocklist(): Promise<BlocklistEntry[]> {
-  try {
-    const data = await unwrap<BackendBlocklist[]>(apiClient.get('/v1/security/blocklist'));
-    if (!data?.length) return MOCK_BLOCKLIST;
-    return data.map(mapBlocklist);
-  } catch {
-    return MOCK_BLOCKLIST;
-  }
+  const data = await unwrap<BackendBlocklist[]>(apiClient.get('/v1/security/blocklist'));
+  return (data ?? []).map(mapBlocklist);
 }
 
 export const securityApi = {
@@ -623,28 +607,16 @@ export const securityApi = {
     return incidents.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   },
 
-  async resolveIncident(id: string): Promise<SecurityIncident> {
-    try {
-      await apiClient.post(`/v1/security/incidents/${id}/resolve`);
-    } catch { /* fall through to local update */ }
-    MOCK_INCIDENTS = MOCK_INCIDENTS.map((i) => (i.id === id ? { ...i, status: 'resolved' } : i));
-    return MOCK_INCIDENTS.find((i) => i.id === id) ?? { ...MOCK_INCIDENTS[0], id, status: 'resolved' };
+  async resolveIncident(id: string): Promise<void> {
+    await apiClient.post(`/v1/security/incidents/${encodeURIComponent(id)}/resolve`);
   },
 
-  async updateIncidentStatus(id: string, status: SecurityIncident['status']): Promise<SecurityIncident> {
-    try {
-      await apiClient.patch(`/v1/security/incidents/${id}/status`, { status });
-    } catch { /* fall through */ }
-    MOCK_INCIDENTS = MOCK_INCIDENTS.map((i) => (i.id === id ? { ...i, status } : i));
-    return MOCK_INCIDENTS.find((i) => i.id === id) ?? { ...MOCK_INCIDENTS[0], id, status };
+  async updateIncidentStatus(id: string, status: SecurityIncident['status']): Promise<void> {
+    await apiClient.patch(`/v1/security/incidents/${encodeURIComponent(id)}/status`, { status });
   },
 
-  async assignIncident(id: string, assignee: string): Promise<SecurityIncident> {
-    try {
-      await apiClient.post(`/v1/security/incidents/${id}/assign`, { assignee });
-    } catch { /* fall through */ }
-    MOCK_INCIDENTS = MOCK_INCIDENTS.map((i) => (i.id === id ? { ...i, assignee } : i));
-    return MOCK_INCIDENTS.find((i) => i.id === id) ?? { ...MOCK_INCIDENTS[0], id, assignee };
+  async assignIncident(id: string, assignee: string): Promise<void> {
+    await apiClient.post(`/v1/security/incidents/${encodeURIComponent(id)}/assign`, { assignee });
   },
 
   async listVulnerabilities(): Promise<Vulnerability[]> {
@@ -653,13 +625,8 @@ export const securityApi = {
   },
 
   async updateVulnerabilityStatus(id: string, status: Vulnerability['status']): Promise<Vulnerability> {
-    try {
-      const data = await unwrap<BackendVuln>(apiClient.patch(`/v1/security/vulnerabilities/${id}`, { status }));
-      return mapVuln(data);
-    } catch {
-      MOCK_VULNERABILITIES = MOCK_VULNERABILITIES.map((v) => (v.id === id ? { ...v, status } : v));
-      return MOCK_VULNERABILITIES.find((v) => v.id === id) ?? { ...MOCK_VULNERABILITIES[0], id, status };
-    }
+    const data = await unwrap<BackendVuln>(apiClient.patch(`/v1/security/vulnerabilities/${encodeURIComponent(id)}`, { status }));
+    return mapVuln(data);
   },
 
   async listBlocklist(): Promise<BlocklistEntry[]> {
@@ -668,31 +635,14 @@ export const securityApi = {
   },
 
   async addToBlocklist(value: string, type: BlocklistEntry['type'], reason: string): Promise<BlocklistEntry> {
-    try {
-      const data = await unwrap<BackendBlocklist>(
-        apiClient.post('/v1/security/blocklist', { value, type, reason: reason || 'Manually added by administrator' })
-      );
-      return mapBlocklist(data);
-    } catch {
-      const entry: BlocklistEntry = {
-        id: `blk-${Date.now()}`,
-        value,
-        type,
-        reason: reason || 'Manually added by administrator',
-        addedBy: 'You',
-        addedAt: new Date().toISOString(),
-        hitCount: 0,
-      };
-      MOCK_BLOCKLIST = [entry, ...MOCK_BLOCKLIST];
-      return entry;
-    }
+    const data = await unwrap<BackendBlocklist>(
+      apiClient.post('/v1/security/blocklist', { value, type, reason: reason || 'Manually added by administrator' })
+    );
+    return mapBlocklist(data);
   },
 
   async removeFromBlocklist(id: string): Promise<void> {
-    try {
-      await apiClient.delete(`/v1/security/blocklist/${id}`);
-    } catch { /* fall through */ }
-    MOCK_BLOCKLIST = MOCK_BLOCKLIST.filter((b) => b.id !== id);
+    await apiClient.delete(`/v1/security/blocklist/${encodeURIComponent(id)}`);
   },
 
   async getAttackMap(): Promise<AttackMapNode[]> {

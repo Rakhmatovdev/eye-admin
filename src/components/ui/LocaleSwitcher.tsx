@@ -7,7 +7,7 @@ export const LocaleSwitcher: React.FC = () => {
   const setLocale = useLocaleStore((s) => s.setLocale);
 
   return (
-    <div className="flex items-center gap-0.5 bg-gray-950 border border-gray-800 rounded-lg p-0.5">
+    <div className="flex items-center gap-0.5 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg p-0.5">
       {LOCALES.map((l) => (
         <button
           key={l.code}
@@ -15,7 +15,7 @@ export const LocaleSwitcher: React.FC = () => {
           className={`px-2 py-1 rounded-md text-xxs font-bold transition-all ${
             locale === l.code
               ? 'bg-blue-600 text-white'
-              : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800'
+              : 'text-[var(--chrome-text-500)] hover:text-[var(--chrome-text-300)] hover:bg-[var(--chrome-bg-800)]'
           }`}
         >
           {l.label}

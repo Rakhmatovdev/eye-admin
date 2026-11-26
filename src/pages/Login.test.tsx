@@ -19,7 +19,7 @@ vi.mock('../api/auth', () => ({
 
 function renderLogin() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Login />
     </MemoryRouter>
   );
@@ -34,9 +34,8 @@ describe('<Login />', () => {
     useLocaleStore.setState({ locale: 'en' });
     useAuthStore.setState({
       user: null,
-      token: null,
-      refreshToken: null,
       isAuthenticated: false,
+      hasCheckedSession: false,
       isLoading: false,
       mfaRequired: false,
       mfaToken: null,
@@ -48,8 +47,6 @@ describe('<Login />', () => {
     vi.mocked(authApi.login).mockResolvedValue({
       mfaRequired: false,
       user: { id: '1', name: 'Admin', email: 'admin@platform.io', role: 'admin', clearance: 'SECRET' },
-      token: 'access-tok',
-      refreshToken: 'refresh-tok',
     });
     renderLogin();
 
@@ -57,7 +54,6 @@ describe('<Login />', () => {
 
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/dashboard'));
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
-    expect(useAuthStore.getState().token).toBe('access-tok');
   });
 
   it('switches to the OTP form when authApi.login reports mfaRequired', async () => {
@@ -81,8 +77,6 @@ describe('<Login />', () => {
       .mockResolvedValueOnce({
         mfaRequired: false,
         user: { id: '1', name: 'Admin', email: 'admin@platform.io', role: 'admin', clearance: 'SECRET' },
-        token: 'access-tok-2',
-        refreshToken: 'refresh-tok-2',
       });
     renderLogin();
 

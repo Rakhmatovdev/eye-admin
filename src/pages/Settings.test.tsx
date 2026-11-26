@@ -15,8 +15,9 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('../api/auth', () => ({
-  authApi: { getProfile: vi.fn(), changePassword: vi.fn() },
+  authApi: { getProfile: vi.fn(), changePassword: vi.fn(), logout: vi.fn().mockResolvedValue(undefined) },
   mfaApi: { enroll: vi.fn(), verify: vi.fn(), disable: vi.fn() },
+  sessionsApi: { list: vi.fn().mockResolvedValue([]), revoke: vi.fn(), revokeOthers: vi.fn() },
 }));
 
 const storedUser = {
@@ -34,16 +35,15 @@ function renderSettings() {
   });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Settings />
       </MemoryRouter>
     </QueryClientProvider>
   );
-  // The current/new password <label>s aren't associated with their <input>s
-  // (no htmlFor/id, no wrapping) so getByLabelText can't find them — fall
-  // back to DOM order within the change-password form instead.
-  const getPasswordInputs = () =>
-    Array.from(view.container.querySelectorAll<HTMLInputElement>('input[type="password"]'));
+  const getPasswordInputs = () => [
+    screen.getByLabelText('Current Password') as HTMLInputElement,
+    screen.getByLabelText('New Password') as HTMLInputElement,
+  ];
   return { ...view, getPasswordInputs };
 }
 
@@ -58,16 +58,15 @@ describe('<Settings /> change password form', () => {
     useLocaleStore.setState({ locale: 'en' });
     useAuthStore.setState({
       user: storedUser,
-      token: 'tok',
-      refreshToken: 'rtok',
       isAuthenticated: true,
+      hasCheckedSession: true,
       isLoading: false,
       mfaRequired: false,
       mfaToken: null,
     });
   });
 
-  it('keeps the submit button disabled until a current password and a >=6 char new password are entered', async () => {
+  it('requires the same eight-character minimum as the backend', async () => {
     const user = userEvent.setup();
     const { getPasswordInputs } = renderSettings();
 
@@ -82,10 +81,14 @@ describe('<Settings /> change password form', () => {
     expect(submit).toBeDisabled();
 
     await user.type(next, '456');
+    expect(submit).toBeDisabled();
+    await user.type(next, '7');
+    expect(submit).toBeDisabled();
+    await user.type(next, '8');
     expect(submit).toBeEnabled();
   });
 
-  it('does not call authApi.changePassword while the new password is under 6 characters', async () => {
+  it('does not call authApi.changePassword while the new password is under 8 characters', async () => {
     const user = userEvent.setup();
     const { getPasswordInputs } = renderSettings();
     await screen.findByRole('button', { name: /^change password$/i });

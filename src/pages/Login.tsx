@@ -33,8 +33,8 @@ export const Login: React.FC = () => {
         setIsLoading(false);
         return;
       }
-      if (result.user && result.token) {
-        login(result.user, result.token, result.refreshToken);
+      if (result.user) {
+        login(result.user);
         navigate('/dashboard');
       } else {
         setError('Authentication failed');
@@ -56,8 +56,8 @@ export const Login: React.FC = () => {
 
     try {
       const result = await authApi.login({ email, password, otp: mfaCode });
-      if (result.user && result.token) {
-        login(result.user, result.token, result.refreshToken);
+      if (result.user) {
+        login(result.user);
         navigate('/dashboard');
       } else {
         setError('Verification failed');
@@ -82,7 +82,7 @@ export const Login: React.FC = () => {
         <LocaleSwitcher />
       </div>
 
-      <div className="w-full max-w-md glass p-8 rounded-2xl shadow-2xl relative overflow-hidden border border-gray-800">
+      <div className="w-full max-w-md glass p-8 rounded-2xl shadow-2xl relative overflow-hidden border border-[var(--chrome-border-800)]">
         {/* Glow effect on top border */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-cyan-500 to-purple-500" />
 
@@ -90,12 +90,12 @@ export const Login: React.FC = () => {
           <div className="w-12 h-12 bg-blue-600/10 text-blue-500 rounded-xl flex items-center justify-center mx-auto mb-3 border border-blue-500/20">
             <ShieldAlert size={24} className="animate-pulse" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-white">{t('login.heading')}</h2>
-          <p className="text-gray-400 text-xs mt-1">{t('login.subtitle')}</p>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)]">{t('login.heading')}</h2>
+          <p className="text-[var(--chrome-text-400)] text-xs mt-1">{t('login.subtitle')}</p>
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2.5 rounded-lg text-xs font-semibold">
+          <div className="mb-4 bg-red-500/10 border border-red-500/20 text-[var(--accent-red-soft)] px-4 py-2.5 rounded-lg text-xs font-semibold">
             {error}
           </div>
         )}
@@ -103,18 +103,18 @@ export const Login: React.FC = () => {
         {!mfaStep ? (
           <form onSubmit={handleCredentialsSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--chrome-text-400)] uppercase tracking-wider mb-1.5">
                 {t('login.email')}
               </label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--chrome-text-500)]">
                   <Mail size={16} />
                 </span>
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-950 border border-gray-800 rounded-lg text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg text-sm text-[var(--chrome-text-300)] placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   placeholder="admin@platform.io"
                   required
                 />
@@ -122,18 +122,18 @@ export const Login: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-[var(--chrome-text-400)] uppercase tracking-wider mb-1.5">
                 {t('login.password')}
               </label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--chrome-text-500)]">
                   <KeyRound size={16} />
                 </span>
                 <input
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-gray-950 border border-gray-800 rounded-lg text-sm text-gray-300 placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg text-sm text-[var(--chrome-text-300)] placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   placeholder="••••••••"
                   required
                 />
@@ -149,18 +149,18 @@ export const Login: React.FC = () => {
               <ArrowRight size={16} />
             </button>
             <div className="text-center mt-3">
-              <Link to="/forgot-password" className="text-xxs text-gray-500 hover:text-blue-400 transition-all">
+              <Link to="/forgot-password" className="text-xxs text-[var(--chrome-text-500)] hover:text-blue-400 transition-all">
                 {t('login.forgotLink')}
               </Link>
             </div>
             <div className="text-center mt-3">
-              <span className="text-xxs text-gray-500">{t('login.demoUser')}</span>
+              <span className="text-xxs text-[var(--chrome-text-500)]">{t('login.demoUser')}</span>
             </div>
           </form>
         ) : (
           <form onSubmit={handleMfaSubmit} className="space-y-4">
             <div className="text-center mb-6">
-              <p className="text-sm text-gray-300">{t('login.mfaPrompt')}</p>
+              <p className="text-sm text-[var(--chrome-text-300)]">{t('login.mfaPrompt')}</p>
             </div>
 
             <div>
@@ -169,7 +169,7 @@ export const Login: React.FC = () => {
                 maxLength={6}
                 value={mfaCode}
                 onChange={e => setMfaCode(e.target.value)}
-                className="w-full py-3 tracking-[1.5em] text-center text-2xl font-bold bg-gray-950 border border-gray-800 rounded-lg focus:outline-none focus:border-blue-500 text-blue-400"
+                className="w-full py-3 tracking-[1.5em] text-center text-2xl font-bold bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg focus:outline-none focus:border-blue-500 text-blue-400"
                 placeholder="000000"
                 autoFocus
                 required
@@ -184,7 +184,7 @@ export const Login: React.FC = () => {
                   setMfaCode('');
                   setError('');
                 }}
-                className="flex-1 py-2.5 border border-gray-800 rounded-lg text-sm font-semibold text-gray-400 hover:bg-gray-800/30 transition-all"
+                className="flex-1 py-2.5 border border-[var(--chrome-border-800)] rounded-lg text-sm font-semibold text-[var(--chrome-text-400)] hover:bg-[color-mix(in_srgb,var(--chrome-bg-800)_30%,transparent)] transition-all"
               >
                 {t('common.back')}
               </button>

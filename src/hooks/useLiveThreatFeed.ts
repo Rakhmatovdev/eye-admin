@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ThreatFeedItem } from '../types';
 import { THREAT_FEED_SEED, generateThreatFeedItem } from '../api/security';
-import { useAuthStore } from '../store/authStore';
 
 // Derive the WS URL from the current hostname (not a baked-in env value) so
 // this also works when the admin panel is opened over LAN from another
 // machine, e.g. http://192.168.1.42:3000 -> ws://192.168.1.42:8080/ws.
-// The backend requires a JWT on the query string (`?token=`) — without it the
-// connection is rejected outright.
-const resolveWsUrl = (token: string | null) => {
+// Auth is via the access_token cookie, which the browser attaches to the
+// upgrade handshake automatically — no `?token=` needed (and no way to add
+// one anymore, since the cookie is HttpOnly and invisible to JS by design).
+// VITE_WS_URL overrides the target entirely for prod; uses wss:// when the
+// page itself is HTTPS, since a plain ws:// upgrade from an HTTPS page won't
+// carry a Secure cookie.
+const resolveWsUrl = () => {
   const envUrl = (import.meta as any).env?.VITE_WS_URL as string | undefined;
-  const base =
-    envUrl ||
-    `ws://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:8080/ws`;
-  if (!token) return base;
-  const separator = base.includes('?') ? '&' : '?';
-  return `${base}${separator}token=${encodeURIComponent(token)}`;
+  if (envUrl) return envUrl;
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+  const scheme = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${scheme}://${host}:8080/ws`;
 };
 
 const BASE_BACKOFF_MS = 1000;
@@ -78,8 +79,7 @@ export function useLiveThreatFeed(maxItems = 30) {
       if (cancelled) return;
 
       try {
-        const token = useAuthStore.getState().token;
-        ws = new WebSocket(resolveWsUrl(token));
+        ws = new WebSocket(resolveWsUrl());
       } catch {
         startSimulation();
         scheduleReconnect();

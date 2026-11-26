@@ -17,11 +17,71 @@
   --accent-green: #10B981;
   --accent-amber: #F59E0B;
   --accent-red: #EF4444;
-  --accent-cyan: #06B6D4;
+  --accent-cyan: #E5A94C;
   --accent-purple: #8B5CF6;
   --sidebar-width: 256px;
   --sidebar-collapsed: 64px;
   --topbar-height: 64px;
+
+  /* "Chrome" scale — components historically used Tailwind's own gray
+     palette directly (not the bg/text tokens above) for buttons, pills,
+     badges and secondary chrome. Values below equal Tailwind's default
+     gray hex exactly, so switching components from bg-gray-800 to
+     bg-[var(--chrome-bg-800)] is a no-op in dark mode; only html.light's
+     overrides (further down) actually change anything. Mirrors
+     frontend/src/app/globals.css's identical scale for visual consistency
+     across both panels. */
+  --chrome-bg-950: #030712;
+  --chrome-bg-900: #111827;
+  --chrome-bg-800: #1F2937;
+  --chrome-bg-700: #374151;
+  --chrome-bg-600: #4B5563;
+  --chrome-bg-500: #6B7280;
+  --chrome-text-white: #FFFFFF;
+  --chrome-text-100: #F3F4F6;
+  --chrome-text-200: #E5E7EB;
+  --chrome-text-300: #D1D5DB;
+  --chrome-text-400: #9CA3AF;
+  --chrome-text-500: #6B7280;
+  --chrome-text-600: #4B5563;
+  --chrome-border-800: #1F2937;
+  --chrome-border-700: #374151;
+  --chrome-border-500: #6B7280;
+  /* "-soft" accent text tones: same bright hue used for -400/-500 text on
+     the dark shell; light mode darkens each for contrast on a white card. */
+  --accent-cyan-soft: #EAB868;
+  --accent-red-soft: #F87171;
+}
+
+html.light {
+  color-scheme: light;
+  --bg-main: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-elevated: #F1F5F9;
+  --border: #E2E8F0;
+  --border-light: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+
+  --chrome-bg-950: var(--bg-main);
+  --chrome-bg-900: var(--bg-elevated);
+  --chrome-bg-800: #E2E8F0;
+  --chrome-bg-700: #CBD5E1;
+  --chrome-bg-600: #94A3B8;
+  --chrome-bg-500: #64748B;
+  --chrome-text-white: #0F172A;
+  --chrome-text-100: #0F172A;
+  --chrome-text-200: #1E293B;
+  --chrome-text-300: #334155;
+  --chrome-text-400: #475569;
+  --chrome-text-500: #64748B;
+  --chrome-text-600: #94A3B8;
+  --chrome-border-800: #E2E8F0;
+  --chrome-border-700: #CBD5E1;
+  --chrome-border-500: #64748B;
+  --accent-cyan-soft: #92400E;
+  --accent-red-soft: #B91C1C;
 }
 
 * {
@@ -54,7 +114,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2D3B52;
+  background: var(--border-light);
   border-radius: 3px;
 }
 
@@ -70,14 +130,14 @@ body {
 
 /* Glass morphism */
 .glass {
-  background: rgba(17, 24, 39, 0.7);
+  background: color-mix(in srgb, var(--bg-card) 70%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(30, 41, 59, 0.8);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
 }
 
 .glass-strong {
-  background: rgba(11, 15, 26, 0.85);
+  background: color-mix(in srgb, var(--bg-main) 85%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(59, 130, 246, 0.15);
@@ -192,7 +252,7 @@ body {
 
 /* Table row hover */
 .table-row-hover:hover {
-  background-color: rgba(30, 41, 59, 0.5);
+  background-color: color-mix(in srgb, var(--border) 50%, transparent);
   transition: background-color 0.15s ease;
 }
 
@@ -228,7 +288,7 @@ body {
 
 /* Input styling */
 .input-field {
-  background: rgba(17, 24, 39, 0.8);
+  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
   border: 1px solid var(--border);
   color: var(--text-primary);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -243,12 +303,12 @@ body {
 /* Shared form input used by admin CRUD forms */
 .inp {
   width: 100%;
-  background: #030712;
-  border: 1px solid #1f2937;
+  background: var(--chrome-bg-950);
+  border: 1px solid var(--chrome-border-800);
   border-radius: 0.75rem;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
-  color: #d1d5db;
+  color: var(--chrome-text-300);
 }
 .inp:focus {
   outline: none;
@@ -273,10 +333,10 @@ body {
 
 /* Chart tooltip */
 .recharts-tooltip-wrapper .recharts-default-tooltip {
-  background: #1F2937 !important;
-  border: 1px solid #2D3B52 !important;
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-light) !important;
   border-radius: 8px !important;
-  color: #F1F5F9 !important;
+  color: var(--text-primary) !important;
 }
 
 /* MFA code input */
@@ -286,7 +346,7 @@ body {
   text-align: center;
   font-size: 24px;
   font-weight: 600;
-  background: rgba(17, 24, 39, 0.8);
+  background: color-mix(in srgb, var(--bg-card) 80%, transparent);
   border: 2px solid var(--border);
   border-radius: 8px;
   color: var(--text-primary);

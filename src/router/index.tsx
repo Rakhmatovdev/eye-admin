@@ -2,37 +2,19 @@ import React from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AuthGuard } from '../components/guards/AuthGuard';
 import { AppLayout } from '../components/layout/AppLayout';
-import { Login } from '../pages/Login';
-import { ForgotPassword } from '../pages/ForgotPassword';
-import { ResetPassword } from '../pages/ResetPassword';
-import { Dashboard } from '../pages/Dashboard';
-import { Users } from '../pages/Users';
-import { Roles } from '../pages/Roles';
-import { DataSources } from '../pages/DataSources';
-import { Ontology } from '../pages/Ontology';
-import { Monitoring } from '../pages/Monitoring';
-import { AuditLogs } from '../pages/AuditLogs';
-import { RemoteAgents } from '../pages/RemoteAgents';
-import { Security } from '../pages/Security';
-import { Surveillance } from '../pages/Surveillance';
-import { Command } from '../pages/Command';
-import { ThreatIntel } from '../pages/ThreatIntel';
-import { Settings } from '../pages/Settings';
-import { AlertCenter } from '../pages/AlertCenter';
-import { Patterns } from '../pages/Patterns';
 
 export const router = createBrowserRouter([
   {
     path: '/login',
-    element: <Login />,
+    lazy: async () => ({ Component: (await import('../pages/Login')).Login }),
   },
   {
     path: '/forgot-password',
-    element: <ForgotPassword />,
+    lazy: async () => ({ Component: (await import('../pages/ForgotPassword')).ForgotPassword }),
   },
   {
     path: '/reset-password',
-    element: <ResetPassword />,
+    lazy: async () => ({ Component: (await import('../pages/ResetPassword')).ResetPassword }),
   },
   {
     path: '/',
@@ -42,69 +24,83 @@ export const router = createBrowserRouter([
       </AuthGuard>
     ),
     children: [
+      {path:'operations',lazy:async()=>({Component:(await import('../pages/Operations')).Operations})},
+      {path:'integrations',lazy:async()=>({Component:(await import('../pages/Integrations')).Integrations})},
       {
         index: true,
         element: <Navigate to="/dashboard" replace />,
       },
       {
         path: 'dashboard',
-        element: <Dashboard />,
+        lazy: async () => ({ Component: (await import('../pages/Dashboard')).Dashboard }),
       },
       {
         path: 'users',
-        element: <Users />,
+        lazy: async () => ({ Component: (await import('../pages/Users')).Users }),
       },
       {
         path: 'roles',
-        element: <Roles />,
+        lazy: async () => ({ Component: (await import('../pages/Roles')).Roles }),
       },
       {
         path: 'data-sources',
-        element: <DataSources />,
+        lazy: async () => ({ Component: (await import('../pages/DataSources')).DataSources }),
+      },
+      {
+        path: 'data-import',
+        lazy: async () => ({ Component: (await import('../pages/DataImport')).DataImport }),
+      },
+      {
+        path: 'data-quality',
+        lazy: async () => ({ Component: (await import('../pages/DataQuality')).DataQuality }),
       },
       {
         path: 'ontology',
-        element: <Ontology />,
+        lazy: async () => ({ Component: (await import('../pages/Ontology')).Ontology }),
       },
       {
         path: 'monitoring',
-        element: <Monitoring />,
+        lazy: async () => ({ Component: (await import('../pages/Monitoring')).Monitoring }),
       },
       {
         path: 'audit-logs',
-        element: <AuditLogs />,
+        lazy: async () => ({ Component: (await import('../pages/AuditLogs')).AuditLogs }),
       },
       {
         path: 'remote-agents',
-        element: <RemoteAgents />,
+        lazy: async () => ({ Component: (await import('../pages/RemoteAgents')).RemoteAgents }),
       },
       {
         path: 'security',
-        element: <Security />,
+        lazy: async () => ({ Component: (await import('../pages/Security')).Security }),
       },
       {
         path: 'surveillance',
-        element: <Surveillance />,
+        lazy: async () => ({ Component: (await import('../pages/Surveillance')).Surveillance }),
       },
       {
         path: 'command',
-        element: <Command />,
+        lazy: async () => ({ Component: (await import('../pages/Command')).Command }),
       },
       {
         path: 'threat-intel',
-        element: <ThreatIntel />,
+        lazy: async () => ({ Component: (await import('../pages/ThreatIntel')).ThreatIntel }),
+      },
+      {
+        path: 'pentest',
+        lazy: async () => ({ Component: (await import('../pages/Pentest')).Pentest }),
       },
       {
         path: 'settings',
-        element: <Settings />,
+        lazy: async () => ({ Component: (await import('../pages/Settings')).Settings }),
       },
       {
         path: 'alert-center',
-        element: <AlertCenter />,
+        lazy: async () => ({ Component: (await import('../pages/AlertCenter')).AlertCenter }),
       },
       {
         path: 'patterns',
-        element: <Patterns />,
+        lazy: async () => ({ Component: (await import('../pages/Patterns')).Patterns }),
       },
     ],
   },

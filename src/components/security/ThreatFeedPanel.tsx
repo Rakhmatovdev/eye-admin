@@ -22,7 +22,7 @@ const TYPE_ICON: Record<ThreatFeedItem['type'], React.ElementType> = {
 };
 
 const STATUS_META: Record<FeedLinkStatus, { label: string; dot: string; text: string }> = {
-  connecting: { label: 'CONNECTING…', dot: 'bg-gray-500', text: 'text-gray-400' },
+  connecting: { label: 'CONNECTING…', dot: 'bg-[var(--chrome-bg-500)]', text: 'text-[var(--chrome-text-400)]' },
   live: { label: 'SIEM LINK: LIVE', dot: 'bg-green-500 live-dot', text: 'text-green-400' },
   simulated: { label: 'SIMULATED FEED', dot: 'bg-amber-500 live-dot-amber', text: 'text-amber-400' },
 };
@@ -31,10 +31,10 @@ export const ThreatFeedPanel: React.FC<ThreatFeedPanelProps> = ({ feed, status, 
   const meta = STATUS_META[status];
 
   return (
-    <div className="glass rounded-2xl border border-gray-800 flex flex-col h-full max-h-[calc(100vh-140px)] sticky top-20">
-      <div className="p-4 border-b border-gray-800 flex items-start justify-between gap-2">
+    <div className="glass rounded-2xl border border-[var(--chrome-border-800)] flex flex-col h-full max-h-[calc(100vh-140px)] sticky top-20">
+      <div className="p-4 border-b border-[var(--chrome-border-800)] flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-[var(--chrome-text-white)] flex items-center gap-2">
             <Radio size={14} className="text-blue-500" />
             Live Threat Feed
           </h3>
@@ -47,14 +47,14 @@ export const ThreatFeedPanel: React.FC<ThreatFeedPanelProps> = ({ feed, status, 
           <button
             onClick={onTogglePause}
             title={paused ? 'Resume feed' : 'Pause feed'}
-            className="p-1.5 bg-gray-950 border border-gray-800 rounded-lg text-gray-400 hover:text-white hover:border-gray-700 transition-all"
+            className="p-1.5 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg text-[var(--chrome-text-400)] hover:text-[var(--chrome-text-white)] hover:border-[var(--chrome-border-700)] transition-all"
           >
             {paused ? <Play size={13} /> : <Pause size={13} />}
           </button>
           <button
             onClick={onClear}
             title="Clear feed"
-            className="p-1.5 bg-gray-950 border border-gray-800 rounded-lg text-gray-400 hover:text-red-400 hover:border-red-500/30 transition-all"
+            className="p-1.5 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-lg text-[var(--chrome-text-400)] hover:text-[var(--accent-red-soft)] hover:border-red-500/30 transition-all"
           >
             <Trash2 size={13} />
           </button>
@@ -63,7 +63,7 @@ export const ThreatFeedPanel: React.FC<ThreatFeedPanelProps> = ({ feed, status, 
 
       <div className="flex-1 overflow-y-auto no-scrollbar divide-y divide-gray-800/60">
         {feed.length === 0 && (
-          <p className="text-xs text-gray-500 text-center py-10 px-4">Feed cleared. New indicators will appear here as they stream in.</p>
+          <p className="text-xs text-[var(--chrome-text-500)] text-center py-10 px-4">Feed cleared. New indicators will appear here as they stream in.</p>
         )}
         {feed.map((item) => {
           const Icon = TYPE_ICON[item.type] ?? Server;
@@ -78,12 +78,12 @@ export const ThreatFeedPanel: React.FC<ThreatFeedPanelProps> = ({ feed, status, 
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-mono font-semibold text-gray-200 truncate">{item.indicator}</p>
-                  <span className="text-[10px] text-gray-500 shrink-0">
+                  <p className="text-xs font-mono font-semibold text-[var(--chrome-text-200)] truncate">{item.indicator}</p>
+                  <span className="text-[10px] text-[var(--chrome-text-500)] shrink-0">
                     {formatDistanceToNowStrict(new Date(item.timestamp), { addSuffix: false })}
                   </span>
                 </div>
-                <p className="text-xxs text-gray-500 mt-0.5 leading-snug">{item.description}</p>
+                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5 leading-snug">{item.description}</p>
                 <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                   <span
                     className="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase border"
@@ -91,7 +91,7 @@ export const ThreatFeedPanel: React.FC<ThreatFeedPanelProps> = ({ feed, status, 
                   >
                     {item.severity}
                   </span>
-                  <span className="text-[9px] text-gray-600 font-medium">{item.source}</span>
+                  <span className="text-[9px] text-[var(--chrome-text-600)] font-medium">{item.source}</span>
                 </div>
               </div>
             </div>

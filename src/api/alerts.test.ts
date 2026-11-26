@@ -24,13 +24,19 @@ describe('alertsApi.list', () => {
     expect(page).toEqual({ items: [{ id: 'a1' }], page: 2, limit: 5, total: 14 });
   });
 
-  it('falls back to demo data when the request fails, without throwing', async () => {
+  it('propagates a read failure instead of inventing operational alerts', async () => {
     vi.mocked(apiClient.get).mockRejectedValue(new Error('network down'));
 
-    const page = await alertsApi.list();
+    await expect(alertsApi.list()).rejects.toThrow('network down');
+  });
 
-    expect(page.items.length).toBeGreaterThan(0);
-    expect(page.total).toBe(page.items.length);
+  it('keeps empty rule and watchlist responses empty', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { data: [] } });
+    await expect(alertsApi.rules.list()).resolves.toEqual([]);
+    await expect(watchlistApi.list()).resolves.toEqual([]);
+    vi.mocked(apiClient.get).mockRejectedValue(new Error('offline'));
+    await expect(alertsApi.rules.list()).rejects.toThrow('offline');
+    await expect(watchlistApi.list()).rejects.toThrow('offline');
   });
 
   it('derives meta from the response when the backend omits it', async () => {

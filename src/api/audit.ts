@@ -89,6 +89,15 @@ function filterMock(params?: { search?: string; action?: string }): AuditLog[] {
   return logs;
 }
 
+export interface AuditChainVerification {
+  valid: boolean;
+  checked: number;
+  first_broken_id?: number;
+  reason?: string;
+  latest_hash?: string;
+  verified_at: string;
+}
+
 export const auditApi = {
   getLogs: async (params?: { search?: string; action?: string }): Promise<AuditLog[]> => {
     try {
@@ -101,6 +110,10 @@ export const auditApi = {
     } catch {
       return filterMock(params);
     }
+  },
+
+  verifyChain: async (limit = 500): Promise<AuditChainVerification> => {
+    return unwrap<AuditChainVerification>(apiClient.get('/v1/audit/verify', { params: { limit } }));
   },
 
   exportLogs: async (): Promise<string> => {

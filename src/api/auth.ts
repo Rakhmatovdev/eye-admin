@@ -19,13 +19,11 @@ interface BackendUser {
 }
 
 // Mirrors backend internal/auth.LoginResponse. When `mfa_required` is true the
-// account has MFA enabled and no (or an unverified) `otp` was supplied — the
-// token fields and `user` are then omitted and the caller must resubmit the
-// login request with `otp` set.
+// account has MFA enabled and no (or an unverified) `otp` was supplied — no
+// `user` yet, and the caller must resubmit the login request with `otp` set.
+// The access/refresh tokens never appear here — the backend sets them as
+// HttpOnly cookies on the response instead.
 interface LoginData {
-  access_token?: string;
-  refresh_token?: string;
-  expires_in?: number;
   mfa_required?: boolean;
   user?: BackendUser;
 }
@@ -60,20 +58,18 @@ export const authApi = {
   // `mfa_required: true` (no tokens) — the caller resubmits with `otp`.
   login: async (
     credentials: LoginCredentials
-  ): Promise<{ mfaRequired: boolean; user?: AuthUser; token?: string; refreshToken?: string }> => {
+  ): Promise<{ mfaRequired: boolean; user?: AuthUser }> => {
     const res = await apiClient.post<{ data: LoginData }>('/v1/auth/login', credentials);
     const data = res.data.data;
     if (data.mfa_required) {
       return { mfaRequired: true };
     }
-    if (!data.user || !data.access_token) {
+    if (!data.user) {
       throw new Error('Malformed login response from server');
     }
     return {
       mfaRequired: false,
       user: mapUser(data.user),
-      token: data.access_token,
-      refreshToken: data.refresh_token,
     };
   },
 
@@ -139,5 +135,51 @@ export const mfaApi = {
 
   disable: async (otp: string): Promise<void> => {
     await apiClient.post('/v1/auth/mfa/disable', { otp });
+  },
+};
+
+export interface Session {
+  id: string;
+  deviceLabel: string;
+  ip: string;
+  createdAt: string;
+  lastUsedAt: string;
+  isCurrent: boolean;
+}
+
+interface BackendSession {
+  id: string;
+  device_label: string;
+  ip: string;
+  created_at: string;
+  last_used_at: string;
+  is_current: boolean;
+}
+
+function mapSession(s: BackendSession): Session {
+  return {
+    id: s.id,
+    deviceLabel: s.device_label,
+    ip: s.ip,
+    createdAt: s.created_at,
+    lastUsedAt: s.last_used_at,
+    isCurrent: s.is_current,
+  };
+}
+
+export const sessionsApi = {
+  list: async (): Promise<Session[]> => {
+    const res = await apiClient.get<{ data: BackendSession[] | null }>('/v1/auth/sessions');
+    return (res.data.data || []).map(mapSession);
+  },
+  // Revocation takes effect at that device's next silent-refresh attempt
+  // (its access token is a stateless JWT, valid until its own ~15min expiry
+  // regardless of session state) — not an instant kick.
+  revoke: async (id: string): Promise<void> => {
+    await apiClient.delete(`/v1/auth/sessions/${id}`);
+  },
+  revokeOthers: async (): Promise<number> => {
+    const res = await apiClient.post<{ data: { revoked: number } }>('/v1/auth/sessions/revoke-others');
+    return res.data.data.revoked;
   },
 };
