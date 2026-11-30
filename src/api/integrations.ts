@@ -4,6 +4,7 @@ export interface IntegrationRun {id:string;event_id:string;status:string;error?:
 export interface ConnectorInput {name:string;kind:'api'|'webhook';url:string;bearer_token:string;default_classification:string;enabled:boolean}
 export interface GatewayTemplate {id:string;name:string;agency:string;category:string;protocol:string;default_classification:string;identifier_types:string[];description:string}
 export interface GatewayTransformResult {gateway_id:string;agency:string;mode:string;entities:{index:number;type:string;classification:string;source_id?:string;properties:Record<string,unknown>}[];relationships:{from_index?:number;to_index?:number;type:string;properties?:Record<string,unknown>}[];normalized_identifiers:Record<string,string>}
+export interface GatewayIngestResult {gateway_id:string;agency:string;created_entities:number;merged_entities:number;created_relationships:number;entity_ids:string[];case_linked:boolean}
 export const integrationsApi={
  schedule:async(id:string,interval_minutes:number):Promise<Connector>=>(await apiClient.put(`/v1/integrations/${encodeURIComponent(id)}/schedule`,{interval_minutes})).data.data,
  list:async():Promise<Connector[]> =>(await apiClient.get('/v1/integrations')).data.data,
@@ -14,4 +15,5 @@ export const integrationsApi={
  runs:async(id:string):Promise<IntegrationRun[]> =>(await apiClient.get(`/v1/integrations/${encodeURIComponent(id)}/runs`)).data.data,
  gateways:async():Promise<GatewayTemplate[]> =>(await apiClient.get('/v1/integrations/gateways')).data.data,
  previewGateway:async(gateway_id:string,query:string):Promise<GatewayTransformResult> =>(await apiClient.post('/v1/integrations/gateways/preview',{gateway_id,query})).data.data,
+ ingestGateway:async(gateway_id:string,query:string,case_id?:string):Promise<GatewayIngestResult> =>(await apiClient.post('/v1/integrations/gateways/ingest',{gateway_id,query,case_id:case_id||undefined})).data.data,
 };

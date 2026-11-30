@@ -2,7 +2,7 @@ import IntegrationSchedule from './IntegrationSchedule';
 import {useRef,useState} from 'react';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
-import {integrationsApi,type Connector,type ConnectorInput,type GatewayTemplate,type GatewayTransformResult} from '../api/integrations';
+import {integrationsApi,type Connector,type ConnectorInput,type GatewayTemplate,type GatewayTransformResult,type GatewayIngestResult} from '../api/integrations';
 import {apiErrorMessage} from '../api/client';
 import {useLocaleStore} from '../store/localeStore';
 import {useAuthStore} from '../store/authStore';
@@ -19,14 +19,17 @@ function GovGatewaysPanel(){
  const [gateways,setGateways]=useState<GatewayTemplate[]>(DEFAULT_GATEWAYS);
  const [selectedId,setSelectedId]=useState<string>('iiv_passport_yhx');
  const [query,setQuery]=useState<string>('30101901234567');
+ const [caseId,setCaseId]=useState<string>('');
  const [preview,setPreview]=useState<GatewayTransformResult|null>(null);
+ const [ingested,setIngested]=useState<GatewayIngestResult|null>(null);
  const [error,setError]=useState('');
  const [busy,setBusy]=useState(false);
  const loadLive=async()=>{if(!integrationsApi.gateways)return;setBusy(true);setError('');try{const list=await integrationsApi.gateways();if(list?.length)setGateways(list);}catch(e){setError(apiErrorMessage(e,'Failed to load gateway catalog'));}finally{setBusy(false);}};
- const runPreview=async()=>{if(!integrationsApi.previewGateway)return;setBusy(true);setError('');try{const res=await integrationsApi.previewGateway(selectedId,query);setPreview(res);}catch(e){setError(apiErrorMessage(e,'Preview failed'));}finally{setBusy(false);}};
+ const runPreview=async()=>{if(!integrationsApi.previewGateway)return;setBusy(true);setError('');setIngested(null);try{const res=await integrationsApi.previewGateway(selectedId,query);setPreview(res);}catch(e){setError(apiErrorMessage(e,'Preview failed'));}finally{setBusy(false);}};
+ const runIngest=async()=>{if(!integrationsApi.ingestGateway)return;setBusy(true);setError('');try{const res=await integrationsApi.ingestGateway(selectedId,query,caseId.trim()||undefined);setIngested(res);}catch(e){setError(apiErrorMessage(e,'Ingest failed'));}finally{setBusy(false);}};
  return <section className="glass rounded-2xl p-5 border border-[var(--chrome-border-800)] space-y-4">
   <header className="flex flex-wrap items-center justify-between gap-3">
-   <div><h2 className="text-base font-bold text-[var(--chrome-text-white)]">Davlat Reyestrlari &amp; OSINT ETL Shlyuzlari</h2><p className="text-xs text-[var(--chrome-text-400)] mt-0.5">IIV, DSQ, Kadastr, Aloqa CDR va Telegram OSINT manbalaridan ontologik formatga (entities + relationships) avtomatik ETL o‘girish.</p></div>
+   <div><h2 className="text-base font-bold text-[var(--chrome-text-white)]">Davlat Reyestrlari &amp; OSINT ETL Shlyuzlari</h2><p className="text-xs text-[var(--chrome-text-400)] mt-0.5">IIV, DSQ, Kadastr, Aloqa CDR va Telegram OSINT manbalaridan ontologik formatga (entities + relationships) avtomatik ETL o‘girish va bazaga import qilish.</p></div>
    <button type="button" onClick={loadLive} disabled={busy} className="px-3 py-1.5 rounded-xl border border-[var(--chrome-border-800)] text-xs hover:border-cyan-500/40">Katalogni yangilash</button>
   </header>
   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -38,9 +41,15 @@ function GovGatewaysPanel(){
   </div>
   <div className="flex flex-col sm:flex-row gap-2">
    <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="PINFL, STIR, Avtoraqam, Telefon yoki @kanal" className={inputClass}/>
+   <input value={caseId} onChange={e=>setCaseId(e.target.value)} placeholder="Case ID (ixtiyoriy)" className="sm:max-w-[200px] px-3 py-2 rounded-xl border border-[var(--chrome-border-800)] bg-[var(--chrome-bg-950)] text-[var(--chrome-text-200)] text-sm"/>
    <button type="button" onClick={runPreview} disabled={busy} className="btn-primary px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap">{busy?'Transformatsiya…':'ETL Preview'}</button>
+   <button type="button" onClick={runIngest} disabled={busy} className="px-4 py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold whitespace-nowrap">Bazaga Import (Ingest)</button>
   </div>
   {error&&<p role="alert" className="text-red-400 text-xs">{error}</p>}
+  {ingested&&<div className="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/40 text-xs text-emerald-200 font-mono flex flex-wrap justify-between gap-2">
+   <span>ETL Import yakunlandi ({ingested.agency}): +{ingested.created_entities} yangi, {ingested.merged_entities} birlashtirildi, +{ingested.created_relationships} aloqa</span>
+   <span>{ingested.case_linked?'Casega biriktirildi':'Umumiy ontologiyaga saqlandi'}</span>
+  </div>}
   {preview&&<div className="p-3.5 rounded-xl bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] space-y-2 text-xs">
    <div className="flex flex-wrap justify-between gap-2 text-cyan-400 font-mono"><span>{preview.agency}</span><span>{preview.entities.length} entities · {preview.relationships.length} edges ({preview.mode})</span></div>
    <pre className="overflow-x-auto text-[11px] text-[var(--chrome-text-300)]">{JSON.stringify(preview,null,2)}</pre>
