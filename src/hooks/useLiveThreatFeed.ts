@@ -12,7 +12,7 @@ import { THREAT_FEED_SEED, generateThreatFeedItem } from '../api/security';
 // page itself is HTTPS, since a plain ws:// upgrade from an HTTPS page won't
 // carry a Secure cookie.
 const resolveWsUrl = () => {
-  const envUrl = (import.meta as any).env?.VITE_WS_URL as string | undefined;
+  const envUrl = import.meta.env.VITE_WS_URL as string | undefined;
   if (envUrl) return envUrl;
   const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
   const scheme = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws';

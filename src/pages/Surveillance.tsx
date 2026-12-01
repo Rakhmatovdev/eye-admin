@@ -23,7 +23,7 @@ export const Surveillance: React.FC = () => {
   const qc = useQueryClient();
   const copy=useSurveillanceCopy();
   const [running,setRunning]=useState(true),[clock,setClock]=useState(Date.now());
-  const policy={refetchInterval:running?5000:false as false,refetchIntervalInBackground:false,retry:false};
+  const policy={refetchInterval:running?5000:false as const,refetchIntervalInBackground:false,retry:false};
   const sensorsQuery=useQuery({ queryKey: ['adm-sensors'], queryFn: sensorsApi.list,...policy });
   const statsQuery=useQuery({ queryKey: ['adm-sensor-stats'], queryFn: sensorsApi.stats,...policy });
   const detectionsQuery=useQuery({ queryKey: ['adm-detections'], queryFn: sensorsApi.detections,...policy });

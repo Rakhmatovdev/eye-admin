@@ -15,6 +15,15 @@ export const AppLayout: React.FC = () => {
     setMobileOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   return (
     <div className="flex min-h-screen bg-[var(--bg-main)] text-[var(--chrome-text-100)]">
       {/* Mobile backdrop */}

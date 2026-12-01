@@ -28,7 +28,7 @@ export const Command: React.FC = () => {
   const [err, setErr] = useState('');
 
   const openNew = () => { setErr(''); setEditId(null); setForm(tab === 'units' ? { ...EMPTY_UNIT } : tab === 'threats' ? { ...EMPTY_THREAT } : { ...EMPTY_MISSION }); setModal(true); };
-  const openEdit = (row: Record<string, unknown>) => { setErr(''); setEditId(row.id as string); const { id, ...rest } = row; setForm({ ...rest }); setModal(true); };
+  const openEdit = (row: Record<string, unknown>) => { setErr(''); setEditId(row.id as string); const { id: _id, ...rest } = row; setForm({ ...rest }); setModal(true); };
   const close = () => { setModal(false); setEditId(null); };
 
   const mFail = () => setErr(t('command.operationFailedError'));

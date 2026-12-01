@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, mobileOpen, onClose
       items: [
         { name: t('nav.dashboard'), path: '/dashboard', icon: LayoutDashboard },
         { name: t('nav.monitoring'), path: '/monitoring', icon: Activity },
-        { name: 'Operations', path: '/operations', icon: Activity },
+        { name: t('nav.operations'), path: '/operations', icon: Activity },
         { name: t('nav.alertCenter'), path: '/alert-center', icon: Bell },
       ],
     },
@@ -73,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, mobileOpen, onClose
         { name: t('nav.dataSources'), path: '/data-sources', icon: Database },
         { name: t('nav.integrations'), path: '/integrations', icon: Database },
         { name: t('nav.dataImport'), path: '/data-import', icon: UploadCloud },
-        { name: 'Data quality', path: '/data-quality', icon: BadgeCheck },
+        { name: t('nav.dataQuality'), path: '/data-quality', icon: BadgeCheck },
         { name: t('nav.ontology'), path: '/ontology', icon: Binary },
         { name: t('nav.patterns'), path: '/patterns', icon: Sparkles },
       ],

@@ -1,16 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import axios from 'axios';
+import axios, { type AxiosResponse } from 'axios';
 import apiClient, { isAuthEndpoint } from './client';
 import { useAuthStore } from '../store/authStore';
 
-// Reach into axios's InterceptorManager internals (a plain `{handlers: []}`
-// array — see node_modules/axios/lib/core/InterceptorManager.js) to grab the
-// response interceptor registered by client.ts, since it isn't exported
-// directly. There's no request interceptor anymore — auth rides on the
-// HttpOnly access_token/refresh_token cookies the browser attaches
-// automatically (withCredentials: true on the instance), not a header this
-// code has to set.
-const responseHandler = () => (apiClient.interceptors.response as any).handlers[0];
+interface InterceptorEntry {
+  rejected: (err: unknown) => Promise<AxiosResponse>;
+}
+
+const responseHandler = (): InterceptorEntry =>
+  (apiClient.interceptors.response as unknown as { handlers: InterceptorEntry[] }).handlers[0];
 
 function makeAxiosError(status: number, config: Record<string, unknown>) {
   return {
@@ -39,7 +37,7 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
 
   beforeEach(() => {
     useAuthStore.setState({
-      user: { id: '1', name: 'A', email: 'a@a.io', role: 'admin', clearance: 'SECRET' } as any,
+      user: { id: '1', name: 'A', email: 'a@a.io', role: 'admin', clearance: 'SECRET' },
       isAuthenticated: true,
       hasCheckedSession: true,
     });
@@ -49,7 +47,7 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
       statusText: 'OK',
       headers: {},
       config: {},
-    }) as any;
+    }) as unknown as typeof apiClient.defaults.adapter;
     // jsdom reports attempted full-page navigation as a console error. The
     // redirect is expected in the logout branches covered below.
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -87,7 +85,7 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
   });
 
   it('silently refreshes the session and retries the original request once on a 401', async () => {
-    vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: {} } } as any);
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: {} } } as unknown as AxiosResponse);
     const originalRequest = { url: '/v1/widgets', headers: {} };
     const error = makeAxiosError(401, originalRequest);
 
@@ -107,7 +105,7 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
   });
 
   it('single-flights concurrent 401s into a single refresh call', async () => {
-    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: {} } } as any);
+    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: {} } } as unknown as AxiosResponse);
 
     const reqA = { url: '/v1/a', headers: {} };
     const reqB = { url: '/v1/b', headers: {} };
@@ -131,7 +129,7 @@ describe('apiClient response interceptor (401 refresh/retry)', () => {
 
   it('preserves the session on timeout and allows the next request to recover', async () => {
     const timeout = { isAxiosError: true, code: 'ECONNABORTED' };
-    const postSpy = vi.spyOn(axios, 'post').mockRejectedValueOnce(timeout).mockResolvedValueOnce({} as any);
+    const postSpy = vi.spyOn(axios, 'post').mockRejectedValueOnce(timeout).mockResolvedValueOnce({} as unknown as AxiosResponse);
     await expect(responseHandler().rejected(makeAxiosError(401, { url: '/v1/users' }))).rejects.toBe(timeout);
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(postSpy).toHaveBeenCalledWith(expect.stringContaining('/auth/refresh'), undefined, expect.objectContaining({ timeout: 15000 }));

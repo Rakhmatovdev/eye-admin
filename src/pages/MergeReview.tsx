@@ -5,7 +5,7 @@ import {apiErrorMessage} from '../api/client';
 function stable(value:unknown):string {if(value===undefined)return '—';if(value===null||typeof value!=='object')return JSON.stringify(value);if(Array.isArray(value))return `[${value.map(stable).join(',')}]`;return `{${Object.keys(value).sort().map(k=>`${k}:${stable((value as Record<string,unknown>)[k])}`).join(',')}}`;}
 export default function MergeReview({ids,onClose,onMerged}:{ids:string[];onClose:()=>void;onMerged:()=>void}) {
  const dialog=useRef<HTMLDialogElement>(null),[winner,setWinner]=useState(ids[0]),[loser,setLoser]=useState(ids[1]),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false);
- useEffect(()=>{const previous=document.activeElement as HTMLElement|null;dialog.current?.showModal();return()=>{dialog.current?.close();previous?.focus();};},[]);
+ useEffect(()=>{const previous=document.activeElement as HTMLElement|null;const node=dialog.current;node?.showModal();return()=>{node?.close();previous?.focus();};},[]);
  const preview=useQuery({queryKey:['merge-preview',winner,loser],queryFn:async()=>Promise.all([qualityApi.entity(winner),qualityApi.entity(loser)]),staleTime:0,refetchOnWindowFocus:false,refetchOnReconnect:false});
  const merge=useMutation({mutationFn:()=>qualityApi.merge(winner,loser,reason.trim(),preview.data![0].updated_at,preview.data![1].updated_at),onSuccess:()=>{onMerged();onClose();}});
  const left=preview.data?.[0],right=preview.data?.[1];const fields=Array.from(new Set([...Object.keys(left?.properties??{}),...Object.keys(right?.properties??{})])).sort();

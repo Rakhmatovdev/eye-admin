@@ -16,7 +16,7 @@ import { alertsApi, type Alert } from '../api/alerts';
 // plain ws:// upgrade from an HTTPS page won't carry a Secure cookie, so the
 // scheme must match.
 const resolveWsUrl = () => {
-  const envUrl = (import.meta as any).env?.VITE_WS_URL as string | undefined;
+  const envUrl = import.meta.env.VITE_WS_URL as string | undefined;
   if (envUrl) return envUrl;
   const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
   const scheme = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws';

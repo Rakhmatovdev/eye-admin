@@ -16,7 +16,7 @@ const now = () => new Date();
 // Seed data — realistic SOC-style incidents, vulnerabilities & blocklist
 // ---------------------------------------------------------------------------
 
-export let MOCK_INCIDENTS: SecurityIncident[] = [
+export const MOCK_INCIDENTS: SecurityIncident[] = [
   {
     id: 'inc-001',
     title: 'Credential Stuffing Campaign',
@@ -196,7 +196,7 @@ export let MOCK_INCIDENTS: SecurityIncident[] = [
   },
 ];
 
-export let MOCK_VULNERABILITIES: Vulnerability[] = [
+export const MOCK_VULNERABILITIES: Vulnerability[] = [
   {
     id: 'vuln-001',
     cveId: 'CVE-2024-6387',
@@ -300,7 +300,7 @@ export let MOCK_VULNERABILITIES: Vulnerability[] = [
   },
 ];
 
-export let MOCK_BLOCKLIST: BlocklistEntry[] = [
+export const MOCK_BLOCKLIST: BlocklistEntry[] = [
   {
     id: 'blk-001',
     value: '185.220.101.4',
@@ -432,7 +432,8 @@ function computeTrend(incidents: SecurityIncident[]): SecurityTrendPoint[] {
     if (diffDays < 0 || diffDays > 6) return;
     const bucket = days[6 - diffDays];
     if (!bucket) return;
-    (bucket as any)[inc.severity] += 1;
+    const sev = inc.severity as 'critical' | 'high' | 'medium' | 'low';
+    if (sev in bucket) bucket[sev] += 1;
   });
   return days;
 }
