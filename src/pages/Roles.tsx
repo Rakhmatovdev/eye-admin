@@ -4,20 +4,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rolesApi, type ABACDecision } from '../api/roles';
 import type { Role } from '../types';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 export const Roles: React.FC = () => {
   const t = useT();
   const queryClient = useQueryClient();
 
-  const { data: roles = [], isLoading: rolesLoading } = useQuery({
+  const rolesQuery = useQuery({
     queryKey: ['roles'],
     queryFn: rolesApi.getRoles,
   });
+  const roles = rolesQuery.data ?? [];
+  const rolesLoading = rolesQuery.isLoading;
 
-  const { data: permissions = [] } = useQuery({
+  const permissionsQuery = useQuery({
     queryKey: ['permissions'],
     queryFn: rolesApi.getPermissions,
   });
+  const permissions = permissionsQuery.data ?? [];
 
   const [selectedRole, setSelectedRole] = useState('');
   const [abacRole, setAbacRole] = useState('analyst');
@@ -125,6 +129,8 @@ export const Roles: React.FC = () => {
           <span>{t('roles.saveChanges')}</span>
         </button>
       </div>
+
+      <DataBoundary mode="banner" queries={[rolesQuery, permissionsQuery]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Roles List */}
@@ -256,7 +262,7 @@ export const Roles: React.FC = () => {
               <select value={abacAction} onChange={e => setAbacAction(e.target.value)} className="w-full bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-xl px-3 py-2 text-xs text-[var(--chrome-text-200)] font-mono">
                 <option value="read">Read</option>
                 <option value="write">Write</option>
-                <option value="delete">Delete</option>
+                <option value="delete">{t('common.delete')}</option>
                 <option value="export">Export</option>
               </select>
             </div>

@@ -3,13 +3,16 @@ import { Search, Download, AlertCircle, CheckCircle, ShieldCheck } from 'lucide-
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { auditApi } from '../api/audit';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 export const AuditLogs: React.FC = () => {
   const t = useT();
-  const { data: logs = [], isLoading } = useQuery({
+  const logsQuery = useQuery({
     queryKey: ['audit', 'logs'],
     queryFn: () => auditApi.getLogs(),
   });
+  const logs = logsQuery.data ?? [];
+  const isLoading = logsQuery.isLoading;
 
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('all');
@@ -72,6 +75,8 @@ export const AuditLogs: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <DataBoundary mode="banner" queries={[logsQuery]} />
 
       {verifyMutation.isError && (
         <div role="alert" className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-[var(--accent-red-soft)] text-xs font-mono">

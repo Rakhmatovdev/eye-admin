@@ -4,15 +4,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { entitiesApi } from '../api/entities';
 import type { EntityType } from '../types';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 export const Ontology: React.FC = () => {
   const t = useT();
   const queryClient = useQueryClient();
 
-  const { data: entities = [], isLoading } = useQuery({
+  const entitiesQuery = useQuery({
     queryKey: ['entity-types'],
     queryFn: entitiesApi.getEntityTypes,
   });
+  const entities = entitiesQuery.data ?? [];
+  const isLoading = entitiesQuery.isLoading;
 
   const [selectedEntity, setSelectedEntity] = useState('');
 
@@ -66,6 +69,8 @@ export const Ontology: React.FC = () => {
           <span>{t('ontology.newEntityClass')}</span>
         </button>
       </div>
+
+      <DataBoundary mode="banner" queries={[entitiesQuery]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Side: Classes */}

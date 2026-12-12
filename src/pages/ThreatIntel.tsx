@@ -28,6 +28,7 @@ import { sensorsApi } from '../api/sensors';
 import { militaryApi } from '../api/military';
 import type { SecurityIncident } from '../types';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 import type { TKey } from '../lib/i18n';
 
 // ---------------------------------------------------------------------------
@@ -85,22 +86,33 @@ export const ThreatIntel: React.FC = () => {
   const t = useT();
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
 
-  const { data: detections = [], isFetching: fetchingDetections, refetch: refetchDetections } = useQuery({
+  const detectionsQuery = useQuery({
     queryKey: ['ti-detections'],
     queryFn: sensorsApi.detections,
   });
-  const { data: sensorStats, refetch: refetchSensorStats } = useQuery({
+  const sensorStatsQuery = useQuery({
     queryKey: ['ti-sensor-stats'],
     queryFn: sensorsApi.stats,
   });
-  const { data: threats = [], isFetching: fetchingThreats, refetch: refetchThreats } = useQuery({
+  const threatsQuery = useQuery({
     queryKey: ['ti-threats'],
     queryFn: militaryApi.threats,
   });
-  const { data: incidents = [], isFetching: fetchingIncidents, refetch: refetchIncidents } = useQuery({
+  const incidentsQuery = useQuery({
     queryKey: ['ti-incidents'],
     queryFn: securityApi.listIncidents,
   });
+  const detections = detectionsQuery.data ?? [];
+  const fetchingDetections = detectionsQuery.isFetching;
+  const refetchDetections = detectionsQuery.refetch;
+  const sensorStats = sensorStatsQuery.data;
+  const refetchSensorStats = sensorStatsQuery.refetch;
+  const threats = threatsQuery.data ?? [];
+  const fetchingThreats = threatsQuery.isFetching;
+  const refetchThreats = threatsQuery.refetch;
+  const incidents = incidentsQuery.data ?? [];
+  const fetchingIncidents = incidentsQuery.isFetching;
+  const refetchIncidents = incidentsQuery.refetch;
 
   const loading = fetchingDetections || fetchingThreats || fetchingIncidents;
 
@@ -263,6 +275,8 @@ export const ThreatIntel: React.FC = () => {
           {t('threatIntel.refreshLabel')} {lastRefreshed.toLocaleTimeString()}
         </button>
       </div>
+
+      <DataBoundary mode="banner" queries={[detectionsQuery, sensorStatsQuery, threatsQuery, incidentsQuery]} />
 
       {/* Stat tiles */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

@@ -78,6 +78,9 @@ const en = {
   'common.copy': 'Copy',
   'common.copied': 'Copied',
   'common.close': 'Close',
+  'common.retry': 'Retry',
+  'common.loadError': 'Failed to load data. Check your connection and try again.',
+  'common.empty': 'No records found.',
 
   'login.heading': 'BRAVE CONTROL PANEL',
   'login.subtitle': 'Intelligence & System Security Governance',
@@ -651,6 +654,9 @@ const ru: Record<TKey, string> = {
   'common.copy': 'Копировать',
   'common.copied': 'Скопировано',
   'common.close': 'Закрыть',
+  'common.retry': 'Повторить',
+  'common.loadError': 'Не удалось загрузить данные. Проверьте соединение и повторите попытку.',
+  'common.empty': 'Записей не найдено.',
 
   'login.heading': 'ПАНЕЛЬ УПРАВЛЕНИЯ BRAVE',
   'login.subtitle': 'Управление разведкой и безопасностью системы',
@@ -1222,6 +1228,9 @@ const uz: Record<TKey, string> = {
   'common.copy': 'Nusxalash',
   'common.copied': 'Nusxalandi',
   'common.close': 'Yopish',
+  'common.retry': 'Qayta urinish',
+  'common.loadError': "Ma'lumotlarni yuklab bo'lmadi. Aloqani tekshirib qayta urinib ko'ring.",
+  'common.empty': "Ma'lumot topilmadi.",
 
   'login.heading': 'BRAVE BOSHQARUV PANELI',
   'login.subtitle': 'Razvedka va tizim xavfsizligini boshqarish',

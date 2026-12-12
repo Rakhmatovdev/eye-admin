@@ -28,6 +28,7 @@ import { entitiesApi } from '../api/entities';
 import { type AlertSeverity } from '../api/alerts';
 import { useLiveAlerts } from '../hooks/useLiveAlerts';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 const ALERT_SEVERITY_DOT: Record<AlertSeverity, string> = {
   critical: 'bg-red-500', high: 'bg-orange-500', medium: 'bg-amber-500', low: 'bg-blue-500',
@@ -36,10 +37,14 @@ const ALERT_SEVERITY_DOT: Record<AlertSeverity, string> = {
 export const Dashboard: React.FC = () => {
   const t = useT();
   // Live platform metrics (fall back gracefully inside each api on error).
-  const { data: sensorStats } = useQuery({ queryKey: ['dash-sensors'], queryFn: sensorsApi.stats });
-  const { data: milStats } = useQuery({ queryKey: ['dash-mil'], queryFn: militaryApi.stats });
-  const { data: users } = useQuery({ queryKey: ['dash-users'], queryFn: () => usersApi.getUsers() });
-  const { data: entityTypes } = useQuery({ queryKey: ['dash-types'], queryFn: entitiesApi.getEntityTypes });
+  const sensorStatsQuery = useQuery({ queryKey: ['dash-sensors'], queryFn: sensorsApi.stats });
+  const milStatsQuery = useQuery({ queryKey: ['dash-mil'], queryFn: militaryApi.stats });
+  const usersQuery = useQuery({ queryKey: ['dash-users'], queryFn: () => usersApi.getUsers() });
+  const entityTypesQuery = useQuery({ queryKey: ['dash-types'], queryFn: entitiesApi.getEntityTypes });
+  const sensorStats = sensorStatsQuery.data;
+  const milStats = milStatsQuery.data;
+  const users = usersQuery.data;
+  const entityTypes = entityTypesQuery.data;
   // Use the latest authorized page as the source of truth. Retaining old
   // unioned records could resurrect alerts removed by a clearance change.
   const { alerts: recentAlerts, status: liveAlertsStatus, error: alertsError, loading: alertsLoading } = useLiveAlerts(5);
@@ -88,6 +93,8 @@ export const Dashboard: React.FC = () => {
           <span className="text-xs font-semibold text-[var(--chrome-text-300)]">{t('dashboard.allNodesOperational')}</span>
         </div>
       </div>
+
+      <DataBoundary mode="banner" queries={[sensorStatsQuery, milStatsQuery, usersQuery, entityTypesQuery]} />
 
       {/* Grid Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

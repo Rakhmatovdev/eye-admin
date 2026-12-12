@@ -4,6 +4,7 @@ import { Plus, Edit2, Trash, Users, Target, Flag } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { militaryApi, type Unit, type Threat, type Mission } from '../api/military';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 type Tab = 'units' | 'threats' | 'missions';
 
@@ -76,6 +77,8 @@ export const Command: React.FC = () => {
         </button>
       </div>
 
+      <DataBoundary mode="banner" queries={[units, threats, missions, stats]} />
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {tiles.map((t) => (
           <div key={t.label} className="card rounded-2xl p-4 border border-[var(--chrome-border-800)]">
@@ -86,7 +89,7 @@ export const Command: React.FC = () => {
       </div>
 
       {/* tabs */}
-      <div className="flex gap-2 border-b border-[var(--chrome-border-800)]">
+      <div className="flex gap-2 border-b border-[var(--chrome-border-800)] overflow-x-auto">
         {tabs.map((t) => {
           const Icon = t.icon;
           return (

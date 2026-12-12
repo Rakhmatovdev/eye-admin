@@ -5,6 +5,7 @@ import { agentsApi } from '../api/agents';
 import type { Agent } from '../types';
 import { useT } from '../hooks/useT';
 import type { TKey } from '../lib/i18n';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 function statusTextClass(status: Agent['status']): string {
   if (status === 'online') return 'text-green-400';
@@ -31,11 +32,12 @@ export const RemoteAgents: React.FC = () => {
   const t = useT();
   const queryClient = useQueryClient();
 
-  const { data: agents = [] } = useQuery({
+  const agentsQuery = useQuery({
     queryKey: ['agents'],
     queryFn: () => agentsApi.getAgents(),
     refetchInterval: 15000,
   });
+  const agents = agentsQuery.data ?? [];
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [cmd, setCmd] = useState('restart');
@@ -85,6 +87,8 @@ export const RemoteAgents: React.FC = () => {
           <p className="text-[var(--chrome-text-400)] text-sm mt-1">{t('remoteAgents.subtitle')}</p>
         </div>
       </div>
+
+      <DataBoundary mode="banner" queries={[agentsQuery]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Agents Grid List */}

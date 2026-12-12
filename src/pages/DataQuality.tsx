@@ -27,7 +27,7 @@ export const DataQuality: React.FC = () => {
       <button onClick={() => void query.refetch()} className="inline-flex items-center gap-2 rounded-lg border border-[var(--chrome-border-800)] px-3 py-2 text-sm text-[var(--chrome-text-300)]"><RefreshCw size={15}/> Refresh</button>
     </div>
     {query.isLoading && <p className="text-sm text-[var(--chrome-text-400)]">Loading quality metrics…</p>}
-    {query.isError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">Could not load data-quality metrics. Admin access is required.</div>}
+    {query.isError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300"><span>Could not load data-quality metrics. Admin access is required.</span><button type="button" onClick={() => void query.refetch()} className="underline font-semibold">Retry</button></div>}
     {reviewIds&&<MergeReview ids={reviewIds} onClose={()=>setReviewIds(null)} onMerged={()=>{void queryClient.invalidateQueries({queryKey:["data-quality"]});void queryClient.invalidateQueries({queryKey:["entity-merges"]});}}/>}
     {data && <>
       <p className="text-xs text-[var(--chrome-text-400)]">Scan started {new Date(data.checked_at).toLocaleString()}. Counts may change during the scan. Hash presence does not verify file integrity; use the attachment verification action for that.{query.isError ? ' Refresh failed; showing the last successful scan.' : ''}</p>

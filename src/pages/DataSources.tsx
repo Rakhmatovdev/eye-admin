@@ -5,6 +5,7 @@ import { monitoringApi } from '../api/monitoring';
 import type { DataSource } from '../types';
 import { useT } from '../hooks/useT';
 import type { TKey } from '../lib/i18n';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 function formatRecords(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -23,7 +24,8 @@ function timeAgo(iso: string, t: (key: TKey) => string): string {
 export const DataSources: React.FC = () => {
   const t = useT();
   const qc = useQueryClient();
-  const { data: sources = [] } = useQuery({ queryKey: ['data-sources'], queryFn: monitoringApi.getDataSources });
+  const sourcesQuery = useQuery({ queryKey: ['data-sources'], queryFn: monitoringApi.getDataSources });
+  const sources = sourcesQuery.data ?? [];
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
   const handleManualSync = (id: string) => {
@@ -50,6 +52,7 @@ export const DataSources: React.FC = () => {
       </div>
 
       {/* Grid List */}
+      <DataBoundary queries={[sourcesQuery]}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {sources.map((source: DataSource) => (
           <div key={source.id} className="glass p-6 rounded-2xl border border-[var(--chrome-border-800)] space-y-4 relative overflow-hidden card-hover">
@@ -134,6 +137,7 @@ export const DataSources: React.FC = () => {
           </div>
         ))}
       </div>
+      </DataBoundary>
     </div>
   );
 };

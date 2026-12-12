@@ -4,6 +4,7 @@ import { Brain, RefreshCw, MapPin, Network, ShieldAlert, Zap, Sigma } from 'luci
 import type { LucideIcon } from 'lucide-react';
 import { patternsApi, type Pattern, type PatternType } from '../api/patterns';
 import { useT } from '../hooks/useT';
+import { DataBoundary } from '../components/ui/DataBoundary';
 
 const TYPE_ICON: Record<PatternType, LucideIcon> = {
   co_location: MapPin,
@@ -30,7 +31,9 @@ function scoreColor(score: number): string {
 export const Patterns: React.FC = () => {
   const t = useT();
   const qc = useQueryClient();
-  const { data: patterns = [], isFetching } = useQuery({ queryKey: ['patterns'], queryFn: patternsApi.list });
+  const patternsQuery = useQuery({ queryKey: ['patterns'], queryFn: patternsApi.list });
+  const patterns = patternsQuery.data ?? [];
+  const isFetching = patternsQuery.isFetching;
 
   const typeLabel: Record<PatternType, string> = {
     co_location: t('patterns.type.coLocation'),
@@ -55,6 +58,8 @@ export const Patterns: React.FC = () => {
           <RefreshCw size={15} className={isFetching ? 'animate-spin' : ''} /> {t('patterns.refresh')}
         </button>
       </div>
+
+      <DataBoundary mode="banner" queries={[patternsQuery]} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {patterns.map((p: Pattern) => {
