@@ -194,14 +194,9 @@ export const MOCK_ENTITY_TYPES: EntityType[] = [
 
 export const entitiesApi = {
   getEntityTypes: async (): Promise<EntityType[]> => {
-    try {
-      const res = await apiClient.get('/v1/entities');
-      const entities: RawEntity[] = res.data?.data ?? [];
-      if (entities.length) return aggregateTypes(entities);
-      return MOCK_ENTITY_TYPES;
-    } catch {
-      return MOCK_ENTITY_TYPES;
-    }
+    const res = await apiClient.get('/v1/entities');
+    const entities: RawEntity[] = res.data?.data ?? [];
+    return aggregateTypes(entities);
   },
 
   getEntityType: async (id: string): Promise<EntityType> => {

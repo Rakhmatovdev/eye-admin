@@ -72,23 +72,6 @@ export const MOCK_AUDIT_LOGS: AuditLog[] = [
   { id: '7', timestamp: subDays(new Date(), 1).toISOString(), userId: 'usr-001', userName: 'Administrator', userEmail: 'admin@platform.io', action: 'login', resource: '/api/v1/auth/login', details: 'LOGIN /api/v1/auth/login', ip: '10.0.0.1', userAgent: '—', result: 'success', hash: '77e0c1af9...' },
 ];
 
-function filterMock(params?: { search?: string; action?: string }): AuditLog[] {
-  let logs = [...MOCK_AUDIT_LOGS];
-  if (params?.search) {
-    const s = params.search.toLowerCase();
-    logs = logs.filter(l =>
-      l.userEmail.toLowerCase().includes(s) ||
-      l.action.toLowerCase().includes(s) ||
-      l.resource.toLowerCase().includes(s) ||
-      l.ip.includes(s)
-    );
-  }
-  if (params?.action && params.action !== 'all') {
-    logs = logs.filter(l => l.action === params.action);
-  }
-  return logs;
-}
-
 export interface AuditChainVerification {
   valid: boolean;
   checked: number;
@@ -100,16 +83,11 @@ export interface AuditChainVerification {
 
 export const auditApi = {
   getLogs: async (params?: { search?: string; action?: string }): Promise<AuditLog[]> => {
-    try {
-      const query: Record<string, string> = {};
-      if (params?.search) query.search = params.search;
-      if (params?.action && params.action !== 'all') query.action = params.action;
-      const data = await unwrap<BackendAuditLog[]>(apiClient.get('/v1/audit', { params: query }));
-      if (!data?.length) return filterMock(params);
-      return data.map(mapAuditLog);
-    } catch {
-      return filterMock(params);
-    }
+    const query: Record<string, string> = {};
+    if (params?.search) query.search = params.search;
+    if (params?.action && params.action !== 'all') query.action = params.action;
+    const data = await unwrap<BackendAuditLog[] | null>(apiClient.get('/v1/audit', { params: query }));
+    return (data ?? []).map(mapAuditLog);
   },
 
   verifyChain: async (limit = 500): Promise<AuditChainVerification> => {
@@ -117,15 +95,7 @@ export const auditApi = {
   },
 
   exportLogs: async (): Promise<string> => {
-    try {
-      const res = await apiClient.get<string>('/v1/audit/export', { responseType: 'text' });
-      return res.data;
-    } catch {
-      const headers = 'ID,Timestamp,User,Action,Resource,IP,Result,Hash\n';
-      const rows = MOCK_AUDIT_LOGS.map(l =>
-        `"${l.id}","${l.timestamp}","${l.userEmail}","${l.action}","${l.resource}","${l.ip}","${l.result}","${l.hash}"`
-      ).join('\n');
-      return headers + rows;
-    }
+    const res = await apiClient.get<string>('/v1/audit/export', { responseType: 'text' });
+    return res.data;
   },
 };

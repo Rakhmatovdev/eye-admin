@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Cpu, Terminal, Play, Circle } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentsApi } from '../api/agents';
 import type { Agent } from '../types';
@@ -54,10 +55,10 @@ export const RemoteAgents: React.FC = () => {
         `[${now}] ${t('remoteAgents.logExecutionPrefix')}${result.status}.`,
       ]);
       queryClient.invalidateQueries({ queryKey: ['agents', variables.agentId, 'commands'] });
-      alert(`${t('remoteAgents.logCmdPrefix')}${variables.command.toUpperCase()}${t('remoteAgents.alertIssuedSuffix')}`);
+      toast.success(`${t('remoteAgents.logCmdPrefix')}${variables.command.toUpperCase()}${t('remoteAgents.alertIssuedSuffix')}`);
     },
     onError: () => {
-      alert(t('remoteAgents.dispatchFailedAlert'));
+      toast.error(t('remoteAgents.dispatchFailedAlert'));
     },
   });
 

@@ -19,7 +19,7 @@ vi.mock('../api/auth', () => ({
 
 function renderLogin() {
   return render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <Login />
     </MemoryRouter>
   );

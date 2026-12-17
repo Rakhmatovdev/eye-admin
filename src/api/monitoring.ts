@@ -94,26 +94,21 @@ export const monitoringApi = {
       const ageMs = status === 'connected' ? 30_000 : status === 'syncing' ? 0 : 3_600_000;
       return new Date(Date.now() - ageMs).toISOString();
     };
-    try {
-      const data = await unwrap<BackendDataSource[]>(apiClient.get('/v1/monitoring/data-sources'));
-      if (!data?.length) return MOCK_DATA_SOURCES;
-      return data.map((d) => ({
-        id: d.id,
-        name: d.name,
-        type: d.type as DataSource['type'],
-        status: d.status as DataSource['status'],
-        host: d.host,
-        database: d.database || undefined,
-        lastSync: lastSyncFor(d.status),
-        recordCount: d.record_count,
-        syncInterval: d.sync_interval,
-        description: d.description,
-        tags: d.tags ?? [],
-        errorMessage: d.error_message || undefined,
-      }));
-    } catch {
-      return MOCK_DATA_SOURCES;
-    }
+    const data = await unwrap<BackendDataSource[] | null>(apiClient.get('/v1/monitoring/data-sources'));
+    return (data ?? []).map((d) => ({
+      id: d.id,
+      name: d.name,
+      type: d.type as DataSource['type'],
+      status: d.status as DataSource['status'],
+      host: d.host,
+      database: d.database || undefined,
+      lastSync: lastSyncFor(d.status),
+      recordCount: d.record_count,
+      syncInterval: d.sync_interval,
+      description: d.description,
+      tags: d.tags ?? [],
+      errorMessage: d.error_message || undefined,
+    }));
   },
 
   getAlertRules: async (): Promise<AlertRule[]> => {

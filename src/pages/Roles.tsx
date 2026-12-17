@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Shield, Check, Save, Lock, Play, CheckCircle2, XCircle, AlertTriangle } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { rolesApi, type ABACDecision } from '../api/roles';
+import { apiErrorMessage } from '../api/client';
 import type { Role } from '../types';
 import { useT } from '../hooks/useT';
 import { DataBoundary } from '../components/ui/DataBoundary';
@@ -14,14 +16,14 @@ export const Roles: React.FC = () => {
     queryKey: ['roles'],
     queryFn: rolesApi.getRoles,
   });
-  const roles = rolesQuery.data ?? [];
+  const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
   const rolesLoading = rolesQuery.isLoading;
 
   const permissionsQuery = useQuery({
     queryKey: ['permissions'],
     queryFn: rolesApi.getPermissions,
   });
-  const permissions = permissionsQuery.data ?? [];
+  const permissions = useMemo(() => permissionsQuery.data ?? [], [permissionsQuery.data]);
 
   const [selectedRole, setSelectedRole] = useState('');
   const [abacRole, setAbacRole] = useState('analyst');
@@ -56,6 +58,8 @@ export const Roles: React.FC = () => {
         },
       });
       setAbacDecision(res);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, t('common.error')));
     } finally {
       setEvaluating(false);
     }
@@ -67,11 +71,7 @@ export const Roles: React.FC = () => {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ roleId, key }: { roleId: string; key: string }) => {
-      try {
-        return await rolesApi.togglePermission(roleId, key);
-      } catch {
-        return null;
-      }
+      return await rolesApi.togglePermission(roleId, key);
     },
     onMutate: async ({ roleId, key }) => {
       await queryClient.cancelQueries({ queryKey: ['roles'] });
@@ -90,8 +90,28 @@ export const Roles: React.FC = () => {
       );
       return { previous };
     },
-    onError: (_err, _vars, context) => {
+    onError: (err, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(['roles'], context.previous);
+      toast.error(apiErrorMessage(err, t('common.error')));
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['roles'] });
+    },
+  });
+
+  const saveMatrixM = useMutation({
+    mutationFn: async () => {
+      if (!currentRole) return;
+      const keyToId = new Map(permissions.map(p => [p.key, p.id]));
+      const ids = currentRole.permissions.map(k => keyToId.get(k)).filter((v): v is string => !!v);
+      await rolesApi.assignPermissions(currentRole.id, ids);
+    },
+    onSuccess: () => {
+      toast.success(t('roles.saveSuccessAlert'));
+      void queryClient.invalidateQueries({ queryKey: ['roles'] });
+    },
+    onError: (err) => {
+      toast.error(apiErrorMessage(err, t('common.error')));
     },
   });
 
@@ -100,7 +120,7 @@ export const Roles: React.FC = () => {
   };
 
   const handleSaveMatrix = () => {
-    alert(t('roles.saveSuccessAlert'));
+    saveMatrixM.mutate();
   };
 
   const categories = useMemo(() => {

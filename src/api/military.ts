@@ -58,21 +58,11 @@ async function unwrap<T>(p: Promise<{ data: { data: T } }>): Promise<T> {
   return (await p).data.data;
 }
 
-const EMPTY_STATS: MilitaryStats = { units: 0, units_ready: 0, threats: 0, critical_threats: 0, active_missions: 0 };
-
 export const militaryApi = {
-  units: async (): Promise<Unit[]> => {
-    try { return (await unwrap<Unit[] | null>(apiClient.get('/v1/military/units'))) ?? []; } catch { return []; }
-  },
-  threats: async (): Promise<Threat[]> => {
-    try { return (await unwrap<Threat[] | null>(apiClient.get('/v1/military/threats'))) ?? []; } catch { return []; }
-  },
-  missions: async (): Promise<Mission[]> => {
-    try { return (await unwrap<Mission[] | null>(apiClient.get('/v1/military/missions'))) ?? []; } catch { return []; }
-  },
-  stats: async (): Promise<MilitaryStats> => {
-    try { return await unwrap<MilitaryStats>(apiClient.get('/v1/military/stats')); } catch { return EMPTY_STATS; }
-  },
+  units: async (): Promise<Unit[]> => (await unwrap<Unit[] | null>(apiClient.get('/v1/military/units'))) ?? [],
+  threats: async (): Promise<Threat[]> => (await unwrap<Threat[] | null>(apiClient.get('/v1/military/threats'))) ?? [],
+  missions: async (): Promise<Mission[]> => (await unwrap<Mission[] | null>(apiClient.get('/v1/military/missions'))) ?? [],
+  stats: async (): Promise<MilitaryStats> => unwrap<MilitaryStats>(apiClient.get('/v1/military/stats')),
 
   createUnit: (u: Omit<Unit, 'id'>): Promise<Unit> => unwrap<Unit>(apiClient.post('/v1/military/units', u)),
   updateUnit: (id: string, u: Omit<Unit, 'id'>): Promise<Unit> => unwrap<Unit>(apiClient.put(`/v1/military/units/${id}`, u)),

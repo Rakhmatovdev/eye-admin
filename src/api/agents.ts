@@ -1,8 +1,6 @@
 import type { Agent, AgentCommand, AgentStatus, AgentType } from '../types';
 import apiClient from './client';
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 // --- backend <-> UI mapping -------------------------------------------------
 
 interface BackendAgent {
@@ -96,49 +94,26 @@ function mapAgentCommand(c: BackendAgentCommand): AgentCommand {
 
 export const agentsApi = {
   getAgents: async (): Promise<Agent[]> => {
-    try {
-      const data = await unwrap<BackendAgent[]>(apiClient.get('/v1/agents'));
-      if (!data?.length) return MOCK_AGENTS;
-      return data.map(mapAgent);
-    } catch {
-      return MOCK_AGENTS;
-    }
+    const data = await unwrap<BackendAgent[] | null>(apiClient.get('/v1/agents'));
+    return (data ?? []).map(mapAgent);
   },
 
   getAgent: async (id: string): Promise<Agent> => {
-    try {
-      const data = await unwrap<BackendAgent>(apiClient.get(`/v1/agents/${id}`));
-      return mapAgent(data, 0);
-    } catch {
-      const agent = MOCK_AGENTS.find(a => a.id === id);
-      if (!agent) throw new Error('Agent not found');
-      return agent;
-    }
+    const data = await unwrap<BackendAgent>(apiClient.get(`/v1/agents/${encodeURIComponent(id)}`));
+    return mapAgent(data, 0);
   },
 
   sendCommand: async (agentId: string, command: string): Promise<AgentCommand> => {
-    try {
-      const data = await unwrap<BackendAgentCommand>(apiClient.post(`/v1/agents/${agentId}/command`, { command }));
-      return mapAgentCommand(data);
-    } catch {
-      await delay(300);
-      return {
-        id: 'cmd-' + Date.now(),
-        agentId,
-        command,
-        status: 'pending',
-        issuedAt: new Date().toISOString(),
-        issuedBy: 'admin@platform.io',
-      };
-    }
+    const data = await unwrap<BackendAgentCommand>(
+      apiClient.post(`/v1/agents/${encodeURIComponent(agentId)}/command`, { command })
+    );
+    return mapAgentCommand(data);
   },
 
   getCommands: async (agentId: string): Promise<AgentCommand[]> => {
-    try {
-      const data = await unwrap<BackendAgentCommand[]>(apiClient.get(`/v1/agents/${agentId}/commands`));
-      return data.map(mapAgentCommand);
-    } catch {
-      return [];
-    }
+    const data = await unwrap<BackendAgentCommand[] | null>(
+      apiClient.get(`/v1/agents/${encodeURIComponent(agentId)}/commands`)
+    );
+    return (data ?? []).map(mapAgentCommand);
   },
 };

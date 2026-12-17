@@ -25,6 +25,8 @@ import { sensorsApi } from '../api/sensors';
 import { militaryApi } from '../api/military';
 import { usersApi } from '../api/users';
 import { entitiesApi } from '../api/entities';
+import { monitoringApi } from '../api/monitoring';
+import { securityApi } from '../api/security';
 import { type AlertSeverity } from '../api/alerts';
 import { useLiveAlerts } from '../hooks/useLiveAlerts';
 import { useT } from '../hooks/useT';
@@ -36,11 +38,13 @@ const ALERT_SEVERITY_DOT: Record<AlertSeverity, string> = {
 
 export const Dashboard: React.FC = () => {
   const t = useT();
-  // Live platform metrics (fall back gracefully inside each api on error).
   const sensorStatsQuery = useQuery({ queryKey: ['dash-sensors'], queryFn: sensorsApi.stats });
   const milStatsQuery = useQuery({ queryKey: ['dash-mil'], queryFn: militaryApi.stats });
   const usersQuery = useQuery({ queryKey: ['dash-users'], queryFn: () => usersApi.getUsers() });
   const entityTypesQuery = useQuery({ queryKey: ['dash-types'], queryFn: entitiesApi.getEntityTypes });
+  const historyQuery = useQuery({ queryKey: ['dash-metrics-history'], queryFn: monitoringApi.getMetricsHistory, refetchInterval: 30_000 });
+  const servicesQuery = useQuery({ queryKey: ['dash-services'], queryFn: monitoringApi.getServices, refetchInterval: 30_000 });
+  const incidentsQuery = useQuery({ queryKey: ['dash-incidents'], queryFn: securityApi.listIncidents });
   const sensorStats = sensorStatsQuery.data;
   const milStats = milStatsQuery.data;
   const users = usersQuery.data;
@@ -56,26 +60,20 @@ export const Dashboard: React.FC = () => {
     { name: t('dashboard.statActiveMissions'), value: milStats ? String(milStats.active_missions) : '—', icon: Layers, trend: 'ops', up: true, color: 'text-purple-500', bg: 'bg-purple-500/10' },
   ];
 
-  // Mock Traffic Data
-  const trafficData = [
-    { time: '00:00', requests: 1200, errors: 12 },
-    { time: '04:00', requests: 800, errors: 4 },
-    { time: '08:00', requests: 2400, errors: 45 },
-    { time: '12:00', requests: 3800, errors: 98 },
-    { time: '16:00', requests: 3100, errors: 52 },
-    { time: '20:00', requests: 1900, errors: 22 },
-  ];
+  // Live backend runtime memory & goroutine telemetry series
+  const telemetrySeries = (historyQuery.data ?? []).slice(-24).map((s) => ({
+    time: new Date(s.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    heapMb: Number(s.heap_alloc_mb.toFixed(1)),
+    goroutines: s.goroutines,
+  }));
 
   // Entity distribution from the live ontology (grouped by type).
   const entityData = (entityTypes ?? [])
     .slice(0, 6)
     .map((t) => ({ name: t.name, value: t.count, color: t.color }));
 
-  const recentIncidents = [
-    { id: '1', title: 'Brute Force Attempt', status: 'Blocked', severity: 'High', time: '12m ago', target: 'admin@platform.io' },
-    { id: '2', title: 'Impossible Travel Anomaly', status: 'Investigating', severity: 'Medium', time: '42m ago', target: 'analyst@platform.io' },
-    { id: '3', title: 'Suspicious Bulk File Access', status: 'Mitigated', severity: 'Critical', time: '2h ago', target: 'viewer@platform.io' },
-  ];
+  const recentIncidents = (incidentsQuery.data ?? []).slice(0, 4);
+  const coreServices = servicesQuery.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -94,7 +92,7 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      <DataBoundary mode="banner" queries={[sensorStatsQuery, milStatsQuery, usersQuery, entityTypesQuery]} />
+      <DataBoundary mode="banner" queries={[sensorStatsQuery, milStatsQuery, usersQuery, entityTypesQuery, historyQuery, servicesQuery, incidentsQuery]} />
 
       {/* Grid Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -128,21 +126,27 @@ export const Dashboard: React.FC = () => {
         <div className="lg:col-span-2 glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
           <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4">{t('dashboard.trafficTitle')}</h4>
           <div className="h-80">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trafficData}>
-                <defs>
-                  <linearGradient id="requestsGlow" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.2}/>
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="time" />
-                <YAxis />
-                <Tooltip />
-                <Area type="monotone" dataKey="requests" stroke="#3B82F6" fillOpacity={1} fill="url(#requestsGlow)" strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
+            {telemetrySeries.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-[var(--chrome-text-500)]">
+                {historyQuery.isLoading ? t('common.loading') : t('common.empty')}
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={telemetrySeries}>
+                  <defs>
+                    <linearGradient id="requestsGlow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.2}/>
+                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="time" />
+                  <YAxis />
+                  <Tooltip />
+                  <Area type="monotone" dataKey="heapMb" name="Heap (MB)" stroke="#3B82F6" fillOpacity={1} fill="url(#requestsGlow)" strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
@@ -211,24 +215,28 @@ export const Dashboard: React.FC = () => {
             {t('dashboard.threatIndicatorsTitle')} <span className="live-dot-red w-2 h-2 bg-red-500 rounded-full" />
           </h4>
           <div className="divide-y divide-gray-800 space-y-3">
-            {recentIncidents.map(inc => (
-              <div key={inc.id} className="pt-3 flex items-center justify-between text-sm">
-                <div>
-                  <h5 className="font-semibold text-[var(--chrome-text-200)]">{inc.title}</h5>
-                  <p className="text-xs text-[var(--chrome-text-500)]">{t('dashboard.targetLabel')} {inc.target} • {inc.time}</p>
+            {recentIncidents.length === 0 ? (
+              <p className="text-xs text-[var(--chrome-text-500)] py-6 text-center">{t('common.empty')}</p>
+            ) : (
+              recentIncidents.map(inc => (
+                <div key={inc.id} className="pt-3 flex items-center justify-between gap-2 text-sm">
+                  <div className="min-w-0">
+                    <h5 className="font-semibold text-[var(--chrome-text-200)] truncate">{inc.title}</h5>
+                    <p className="text-xs text-[var(--chrome-text-500)] truncate">{t('dashboard.targetLabel')} {inc.sourceIp || inc.affectedAssets[0] || '—'} · {new Date(inc.timestamp).toLocaleTimeString()}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`px-2.5 py-0.5 rounded-full text-xxs font-bold uppercase ${
+                      inc.severity === 'critical' ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
+                      inc.severity === 'high' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
+                      'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
+                    }`}>
+                      {inc.severity}
+                    </span>
+                    <span className="text-xs text-[var(--chrome-text-400)] font-medium">{inc.status}</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className={`px-2.5 py-0.5 rounded-full text-xxs font-bold ${
-                    inc.severity === 'Critical' ? 'bg-red-500/10 text-red-500 border border-red-500/20' :
-                    inc.severity === 'High' ? 'bg-orange-500/10 text-orange-500 border border-orange-500/20' :
-                    'bg-yellow-500/10 text-yellow-500 border border-yellow-500/20'
-                  }`}>
-                    {inc.severity}
-                  </span>
-                  <span className="text-xs text-[var(--chrome-text-400)] font-medium">{inc.status}</span>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -236,23 +244,25 @@ export const Dashboard: React.FC = () => {
         <div className="glass p-5 rounded-2xl border border-[var(--chrome-border-800)]">
           <h4 className="text-base font-bold text-[var(--chrome-text-white)] mb-4">{t('dashboard.coreNodeServicesTitle')}</h4>
           <div className="space-y-3.5">
-            {[
-              { name: 'PostgreSQL Relational DB', status: 'Healthy', ping: '12ms' },
-              { name: 'Redis Token Store', status: 'Healthy', ping: '2ms' },
-              { name: 'WebSocket Real-time Broadcast', status: 'Healthy', ping: '1ms' },
-              { name: 'mTLS Remote Agent Connector', status: 'Slight Lag', ping: '180ms', lag: true },
-            ].map((node, idx) => (
-              <div key={idx} className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2.5">
-                  <span className={`w-2.5 h-2.5 rounded-full ${node.lag ? 'live-dot-amber bg-amber-500' : 'live-dot bg-green-500'}`} />
-                  <span className="font-medium text-[var(--chrome-text-300)]">{node.name}</span>
+            {coreServices.length === 0 ? (
+              <p className="text-xs text-[var(--chrome-text-500)] py-6 text-center">{servicesQuery.isLoading ? t('common.loading') : t('common.empty')}</p>
+            ) : (
+              coreServices.map((node) => (
+                <div key={node.id} className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`w-2.5 h-2.5 rounded-full ${
+                      node.status === 'healthy' ? 'live-dot bg-green-500' :
+                      node.status === 'degraded' ? 'live-dot-amber bg-amber-500' :
+                      'live-dot-red bg-red-500'
+                    }`} />
+                    <span className="font-medium text-[var(--chrome-text-300)]">{node.name}</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-bold text-[var(--chrome-text-400)] capitalize">{node.status}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-xs font-bold text-[var(--chrome-text-400)]">{node.status}</p>
-                  <p className="text-xxs text-[var(--chrome-text-500)]">{node.ping}</p>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

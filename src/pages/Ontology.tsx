@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Layers, Plus, Link } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { entitiesApi } from '../api/entities';
@@ -14,7 +14,7 @@ export const Ontology: React.FC = () => {
     queryKey: ['entity-types'],
     queryFn: entitiesApi.getEntityTypes,
   });
-  const entities = entitiesQuery.data ?? [];
+  const entities = useMemo(() => entitiesQuery.data ?? [], [entitiesQuery.data]);
   const isLoading = entitiesQuery.isLoading;
 
   const [selectedEntity, setSelectedEntity] = useState('');

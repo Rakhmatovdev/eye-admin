@@ -1,8 +1,6 @@
 import type { Role, Permission } from '../types';
 import apiClient from './client';
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 interface BackendPermission { id: string; resource: string; action: string; name: string }
 interface BackendRole { id: string; name: string; description: string; permissions?: BackendPermission[]; created_at: string }
 
@@ -111,116 +109,60 @@ export const MOCK_ROLES: Role[] = [
 
 export const rolesApi = {
   getRoles: async (): Promise<Role[]> => {
-    try {
-      const data = await unwrap<BackendRole[]>(apiClient.get('/v1/roles'));
-      if (!data?.length) return MOCK_ROLES;
-      return data.map(mapBackendRole);
-    } catch {
-      return MOCK_ROLES;
-    }
+    const data = await unwrap<BackendRole[] | null>(apiClient.get('/v1/roles'));
+    return (data ?? []).map(mapBackendRole);
   },
 
   getRole: async (id: string): Promise<Role> => {
-    await delay(200);
-    const role = MOCK_ROLES.find(r => r.id === id);
+    const roles = await rolesApi.getRoles();
+    const role = roles.find(r => r.id === id);
     if (!role) throw new Error('Role not found');
     return role;
   },
 
   getPermissions: async (): Promise<Permission[]> => {
-    try {
-      const data = await unwrap<BackendPermission[]>(apiClient.get('/v1/permissions'));
-      if (!data?.length) return MOCK_PERMISSIONS;
-      return data.map(mapBackendPermission);
-    } catch {
-      return MOCK_PERMISSIONS;
-    }
+    const data = await unwrap<BackendPermission[] | null>(apiClient.get('/v1/permissions'));
+    return (data ?? []).map(mapBackendPermission);
   },
 
   createRole: async (data: Partial<Role>): Promise<Role> => {
-    try {
-      const created = await unwrap<BackendRole>(
-        apiClient.post('/v1/roles', { name: data.name, description: data.description })
-      );
-      return { ...mapBackendRole(created), permissions: data.permissions || [] };
-    } catch {
-      await delay(300);
-      return {
-        ...data,
-        id: 'role-' + Date.now(),
-        userCount: 0,
-        createdAt: new Date().toISOString(),
-        permissions: data.permissions || [],
-      } as Role;
-    }
+    const created = await unwrap<BackendRole>(
+      apiClient.post('/v1/roles', { name: data.name, description: data.description })
+    );
+    return { ...mapBackendRole(created), permissions: data.permissions || [] };
+  },
+
+  assignPermissions: async (roleId: string, permissionIds: string[]): Promise<void> => {
+    await apiClient.post(`/v1/roles/${encodeURIComponent(roleId)}/permissions`, {
+      permission_ids: permissionIds,
+    });
   },
 
   updateRole: async (id: string, data: Partial<Role>): Promise<Role> => {
-    await delay(500);
-    const role = MOCK_ROLES.find(r => r.id === id)!;
+    const role = await rolesApi.getRole(id);
     return { ...role, ...data };
   },
 
   deleteRole: async (_id: string): Promise<void> => {
-    await delay(400);
+    throw new Error('Role deletion is not supported by the backend API');
   },
 
   togglePermission: async (roleId: string, permissionKey: string): Promise<Role> => {
-    await delay(300);
-    const role = MOCK_ROLES.find(r => r.id === roleId);
+    const [roles, perms] = await Promise.all([rolesApi.getRoles(), rolesApi.getPermissions()]);
+    const role = roles.find(r => r.id === roleId);
     if (!role) throw new Error('Role not found');
-    const has = role.permissions.includes(permissionKey);
-    role.permissions = has ? role.permissions.filter(p => p !== permissionKey) : [...role.permissions, permissionKey];
-    return { ...role };
+    const nextKeys = role.permissions.includes(permissionKey)
+      ? role.permissions.filter(p => p !== permissionKey)
+      : [...role.permissions, permissionKey];
+    const keyToId = new Map(perms.map(p => [p.key, p.id]));
+    const permissionIds = nextKeys.map(k => keyToId.get(k)).filter((v): v is string => !!v);
+    await rolesApi.assignPermissions(roleId, permissionIds);
+    return { ...role, permissions: nextKeys };
   },
 
   evaluateABAC: async (req: ABACRequest): Promise<ABACDecision> => {
-    try {
-      const res = await apiClient.post<{ data: ABACDecision }>('/v1/security/abac/evaluate', req);
-      return res.data.data;
-    } catch {
-      const clearanceMap: Record<string, number> = { public: 0, internal: 1, confidential: 2, secret: 3 };
-      const objReq = clearanceMap[req.object.classification] ?? 0;
-      const subLvl = req.subject?.clearance_level ?? 0;
-      const ok = subLvl >= objReq || (req.subject?.is_admin ?? false);
-      if (ok) {
-        return {
-          permitted: true,
-          reason: 'Allowed by clearance check',
-          mask_fields: [],
-          clearance_ok: true,
-          masked_preview: {
-            name: 'Karimov Jasur',
-            pinfl: '30101901234567',
-            passport: 'AA1234567',
-            phone: '+998901234567',
-            stir: '201122334',
-            plate: '01 A 777 AA',
-            kadastr: '10:01:00:01:02:0001',
-            card: '8600123456789012',
-          },
-        };
-      }
-      if (req.action === 'read') {
-        return {
-          permitted: true,
-          reason: 'Permitted with dynamic data masking due to partial clearance',
-          mask_fields: ['pinfl', 'passport', 'phone', 'account', 'stir', 'plate', 'kadastr', 'card'],
-          clearance_ok: false,
-          masked_preview: {
-            name: 'Karimov Jasur',
-            pinfl: '3010190******7',
-            passport: 'AA*****67',
-            phone: '+9989 *** ** 67',
-            stir: '201****34',
-            plate: '01 *** AA',
-            kadastr: '10:01:****:0001',
-            card: '8600 **** **** 9012',
-          },
-        };
-      }
-      return { permitted: false, reason: 'Insufficient clearance for action: ' + req.action, mask_fields: [], clearance_ok: false };
-    }
+    const res = await apiClient.post<{ data: ABACDecision }>('/v1/security/abac/evaluate', req);
+    return res.data.data;
   },
 };
 

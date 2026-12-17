@@ -1,6 +1,7 @@
 import React from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'react-hot-toast';
 import { router } from './router';
 import { useAuthStore } from './store/authStore';
 import { useThemeStore } from './store/themeStore';
@@ -51,14 +52,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeSync />
       <SessionBootstrap />
-      <RouterProvider
-        router={router}
-        fallbackElement={
-          <div className="flex min-h-screen items-center justify-center bg-[var(--bg-main)]" role="status" aria-label="Loading">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--chrome-text-100)] border-t-transparent motion-reduce:animate-none" />
-          </div>
-        }
-      />
+      <Toaster position="top-right" />
+      <RouterProvider router={router} />
     </QueryClientProvider>
   );
 }

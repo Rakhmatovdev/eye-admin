@@ -102,15 +102,15 @@ export const ThreatIntel: React.FC = () => {
     queryKey: ['ti-incidents'],
     queryFn: securityApi.listIncidents,
   });
-  const detections = detectionsQuery.data ?? [];
+  const detections = useMemo(() => detectionsQuery.data ?? [], [detectionsQuery.data]);
   const fetchingDetections = detectionsQuery.isFetching;
   const refetchDetections = detectionsQuery.refetch;
   const sensorStats = sensorStatsQuery.data;
   const refetchSensorStats = sensorStatsQuery.refetch;
-  const threats = threatsQuery.data ?? [];
+  const threats = useMemo(() => threatsQuery.data ?? [], [threatsQuery.data]);
   const fetchingThreats = threatsQuery.isFetching;
   const refetchThreats = threatsQuery.refetch;
-  const incidents = incidentsQuery.data ?? [];
+  const incidents = useMemo(() => incidentsQuery.data ?? [], [incidentsQuery.data]);
   const fetchingIncidents = incidentsQuery.isFetching;
   const refetchIncidents = incidentsQuery.refetch;
 
