@@ -13,7 +13,8 @@ import {
 import { useT } from '../hooks/useT';
 import { useAuthStore } from '../store/authStore';
 import { JobHistory } from '../components/jobs/JobHistory';
-import ImportMappingPanel, { useImportCopy } from '../components/ImportMappingPanel';
+import ImportMappingPanel from '../components/ImportMappingPanel';
+import { useImportCopy } from '../components/importCopy';
 import type { ImportInspection, ImportMapping } from '../api/import';
 
 function apiErrorMessage(err: unknown, fallback: string): string {
