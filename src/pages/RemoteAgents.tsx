@@ -3,7 +3,7 @@ import { Cpu, Terminal, Play, Circle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentsApi } from '../api/agents';
-import type { Agent } from '../types';
+import type { Agent, AgentCommand } from '../types';
 import { useT } from '../hooks/useT';
 import type { TKey } from '../lib/i18n';
 import { DataBoundary } from '../components/ui/DataBoundary';
@@ -42,18 +42,17 @@ export const RemoteAgents: React.FC = () => {
 
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [cmd, setCmd] = useState('restart');
-  const [logs, setLogs] = useState<string[]>([]);
+
+  const commandsQuery = useQuery({
+    queryKey: ['agents', selectedAgentId, 'commands'],
+    queryFn: () => agentsApi.getCommands(selectedAgentId!),
+    enabled: !!selectedAgentId,
+    refetchInterval: selectedAgentId ? 10000 : false,
+  });
 
   const sendCommandMutation = useMutation({
     mutationFn: ({ agentId, command }: { agentId: string; command: string }) => agentsApi.sendCommand(agentId, command),
-    onSuccess: (result, variables) => {
-      const now = new Date().toLocaleString();
-      setLogs(prev => [
-        ...prev,
-        `[${now}] ${t('remoteAgents.logCmdPrefix')}${variables.command.toUpperCase()}${t('remoteAgents.logCmdSuffix')}`,
-        `[${now}] ${t('remoteAgents.logHandshakeAck')}`,
-        `[${now}] ${t('remoteAgents.logExecutionPrefix')}${result.status}.`,
-      ]);
+    onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['agents', variables.agentId, 'commands'] });
       toast.success(`${t('remoteAgents.logCmdPrefix')}${variables.command.toUpperCase()}${t('remoteAgents.alertIssuedSuffix')}`);
     },
@@ -64,11 +63,6 @@ export const RemoteAgents: React.FC = () => {
 
   const handleSelectAgent = (agent: Agent) => {
     setSelectedAgentId(agent.id);
-    setLogs([
-      `[${new Date().toLocaleString()}] ${t('remoteAgents.logHandshakeEndpointPrefix')}${agent.location}`,
-      `[${new Date().toLocaleString()}] ${t('remoteAgents.logMtlsHandshake')}`,
-      `[${new Date().toLocaleString()}] ${t('remoteAgents.logTelemetryPacket')}`,
-    ]);
   };
 
   const handleSendCommand = (agentId: string) => {
@@ -118,11 +112,11 @@ export const RemoteAgents: React.FC = () => {
                 </div>
 
                 <h4 className="font-bold text-sm text-[var(--chrome-text-200)] mt-1 leading-snug">{agent.name}</h4>
-                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{agent.platform} • {agent.location}</p>
+                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{t('remoteAgents.firmwareLabel')} {agent.version}</p>
               </div>
 
               <div className="pt-2 border-t border-[color-mix(in_srgb,var(--chrome-border-800)_40%,transparent)] flex justify-between items-center text-xxs text-[var(--chrome-text-500)]">
-                <span className="truncate max-w-[150px]">CPU {agent.cpuUsage}% • MEM {agent.memUsage}%</span>
+                <span className="truncate max-w-[150px] font-mono">{agent.ip}</span>
                 <span>{heartbeatAgo(agent.lastHeartbeat, t)}</span>
               </div>
             </div>
@@ -138,7 +132,7 @@ export const RemoteAgents: React.FC = () => {
                   <Terminal size={14} className="text-blue-500" />
                   {t('remoteAgents.remoteLabel')} {activeAgent.name}
                 </h4>
-                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{t('remoteAgents.firmwareLabel')} {activeAgent.version} • {t('remoteAgents.locationLabel')} {activeAgent.location}</p>
+                <p className="text-xxs text-[var(--chrome-text-500)] mt-0.5">{t('remoteAgents.firmwareLabel')} {activeAgent.version} • Key {activeAgent.ip}</p>
 
                 {/* Dropdown & Dispatch command */}
                 <div className="flex gap-2 mt-4">
@@ -162,11 +156,18 @@ export const RemoteAgents: React.FC = () => {
                 </div>
               </div>
 
-              {/* Console Logs */}
+              {/* Command History Logs */}
               <div className="flex-1 mt-4 bg-[var(--chrome-bg-950)] border border-[var(--chrome-border-800)] rounded-xl p-3 font-mono text-[10px] text-green-500 overflow-y-auto no-scrollbar max-h-44 space-y-1">
-                {logs.map((log, idx) => (
-                  <div key={idx} className="leading-normal">{log}</div>
+                {commandsQuery.isLoading && <div className="text-[var(--chrome-text-400)]">...</div>}
+                {commandsQuery.isError && <div role="alert" className="text-red-400">{t('common.error')}</div>}
+                {(commandsQuery.data ?? []).map((entry: AgentCommand) => (
+                  <div key={entry.id} className="leading-normal">
+                    [{new Date(entry.issuedAt).toLocaleString()}] {entry.command.toUpperCase()} — {entry.status} ({entry.issuedBy})
+                  </div>
                 ))}
+                {!commandsQuery.isLoading && !commandsQuery.isError && (commandsQuery.data ?? []).length === 0 && (
+                  <div className="text-[var(--chrome-text-500)]">0 commands</div>
+                )}
               </div>
             </div>
           ) : (

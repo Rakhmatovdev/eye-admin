@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import toast from 'react-hot-toast';
 import { Layers, Plus, Link } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { entitiesApi } from '../api/entities';
@@ -32,7 +33,11 @@ export const Ontology: React.FC = () => {
     mutationFn: (data: Partial<EntityType>) => entitiesApi.createEntityType(data),
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ['entity-types'] });
-      setSelectedEntity(created.id);
+      if (created?.id) setSelectedEntity(created.id);
+      toast.success(created?.name || t('ontology.newEntityClass'));
+    },
+    onError: () => {
+      toast.error(t('common.error'));
     },
   });
 

@@ -41,35 +41,25 @@ function guessType(name: string): AgentType {
   return 'collector';
 }
 
-export const MOCK_AGENTS: Agent[] = [
-  { id: '1', name: 'Tashkent Border Collector 01', type: 'collector', status: 'online', version: 'v1.4.2', lastHeartbeat: new Date(Date.now() - 5000).toISOString(), location: 'Tashkent, UZ', country: 'Uzbekistan', ip: '10.44.2.11', platform: 'Linux x86_64', cpuUsage: 22, memUsage: 41, dataCollected: 128400, tasksCompleted: 842, uptime: 99.4, lat: 41.2995, lng: 69.2401 },
-  { id: '2', name: 'Samarkand Sensor Node', type: 'sensor', status: 'online', version: 'v1.4.1', lastHeartbeat: new Date(Date.now() - 12000).toISOString(), location: 'Samarkand, UZ', country: 'Uzbekistan', ip: '10.44.5.30', platform: 'Raspberry Pi 4', cpuUsage: 34, memUsage: 55, dataCollected: 58210, tasksCompleted: 391, uptime: 98.9, lat: 39.6542, lng: 66.9597 },
-  { id: '3', name: 'Almaty Proxy Relay', type: 'relay', status: 'degraded', version: 'v1.4.0', lastHeartbeat: new Date(Date.now() - 60000).toISOString(), location: 'Almaty, KZ', country: 'Kazakhstan', ip: '10.55.8.4', platform: 'Windows Server 2022', cpuUsage: 78, memUsage: 82, dataCollected: 94021, tasksCompleted: 512, uptime: 92.1, lat: 43.222, lng: 76.8512 },
-  { id: '4', name: 'Bishkek Collector 02', type: 'collector', status: 'offline', version: 'v1.4.2', lastHeartbeat: new Date(Date.now() - 7200000).toISOString(), location: 'Bishkek, KG', country: 'Kyrgyzstan', ip: '10.66.1.9', platform: 'Linux x86_64', cpuUsage: 0, memUsage: 0, dataCollected: 30442, tasksCompleted: 201, uptime: 74.5, lat: 42.8746, lng: 74.5698 },
-];
-
-// Backend only tracks id/name/status/version/last_heartbeat/public_key — enrich
-// with presentational defaults (location, platform, usage stats) as monitoring.ts does.
-function mapAgent(a: BackendAgent, i: number): Agent {
-  const fallback = MOCK_AGENTS[i % MOCK_AGENTS.length];
+function mapAgent(a: BackendAgent): Agent {
   return {
     id: a.id,
     name: a.name,
     type: guessType(a.name),
     status: mapBackendStatus(a.status),
-    version: a.version,
+    version: a.version || '—',
     lastHeartbeat: a.last_heartbeat ?? a.created_at,
-    location: fallback.location,
-    country: fallback.country,
-    ip: fallback.ip,
-    platform: fallback.platform,
-    cpuUsage: fallback.cpuUsage,
-    memUsage: fallback.memUsage,
-    dataCollected: fallback.dataCollected,
-    tasksCompleted: fallback.tasksCompleted,
-    uptime: fallback.uptime,
-    lat: fallback.lat,
-    lng: fallback.lng,
+    location: '—',
+    country: '—',
+    ip: a.public_key ? `${a.public_key.slice(0, 12)}…` : '—',
+    platform: 'Remote Agent',
+    cpuUsage: 0,
+    memUsage: 0,
+    dataCollected: 0,
+    tasksCompleted: 0,
+    uptime: a.status === 'online' ? 100 : 0,
+    lat: 0,
+    lng: 0,
   };
 }
 
@@ -100,7 +90,7 @@ export const agentsApi = {
 
   getAgent: async (id: string): Promise<Agent> => {
     const data = await unwrap<BackendAgent>(apiClient.get(`/v1/agents/${encodeURIComponent(id)}`));
-    return mapAgent(data, 0);
+    return mapAgent(data);
   },
 
   sendCommand: async (agentId: string, command: string): Promise<AgentCommand> => {

@@ -1,5 +1,4 @@
 import type { AuditLog } from '../types';
-import { subDays, subHours, subMinutes } from 'date-fns';
 import apiClient from './client';
 
 // --- backend <-> UI mapping -------------------------------------------------
@@ -61,16 +60,6 @@ function mapAuditLog(l: BackendAuditLog): AuditLog {
     hash: l.hash,
   };
 }
-
-export const MOCK_AUDIT_LOGS: AuditLog[] = [
-  { id: '1', timestamp: subMinutes(new Date(), 5).toISOString(), userId: 'usr-001', userName: 'Administrator', userEmail: 'admin@platform.io', action: 'update', resource: 'user:provision', details: 'POST /api/v1/users', ip: '192.168.1.100', userAgent: '—', result: 'success', hash: '5b98a1c90...' },
-  { id: '2', timestamp: subMinutes(new Date(), 6).toISOString(), userId: 'usr-002', userName: 'Sarah Chen', userEmail: 's.chen@platform.io', action: 'read', resource: 'entity:detail_360', details: 'GET /api/v1/entities/360', ip: '10.0.12.44', userAgent: '—', result: 'success', hash: 'a129d892e...' },
-  { id: '3', timestamp: subMinutes(new Date(), 8).toISOString(), userId: 'usr-011', userName: 'Carlos Rivera', userEmail: 'c.rivera@platform.io', action: 'execute', resource: 'graph:case_102', details: 'POST /api/v1/graph/expand', ip: '192.168.10.15', userAgent: '—', result: 'success', hash: 'f928e83b8...' },
-  { id: '4', timestamp: subMinutes(new Date(), 10).toISOString(), userId: 'usr-999', userName: 'Unknown', userEmail: 'unknown@platform.io', action: 'read', resource: 'users:list', details: 'GET /api/v1/users', ip: '185.220.101.4', userAgent: '—', result: 'failure', hash: '8b9812e3e...' },
-  { id: '5', timestamp: subMinutes(new Date(), 12).toISOString(), userId: 'usr-001', userName: 'Administrator', userEmail: 'admin@platform.io', action: 'execute', resource: 'agent:restart', details: 'POST /api/v1/agents/1/command', ip: '192.168.1.100', userAgent: '—', result: 'success', hash: 'c9081e82b...' },
-  { id: '6', timestamp: subHours(new Date(), 2).toISOString(), userId: 'usr-013', userName: 'Hassan Al-Farsi', userEmail: 'h.alfarsi@platform.io', action: 'delete', resource: 'sensors/8', details: 'DELETE /api/v1/sensors/8', ip: '10.0.0.2', userAgent: '—', result: 'success', hash: 'd291ac0f1...' },
-  { id: '7', timestamp: subDays(new Date(), 1).toISOString(), userId: 'usr-001', userName: 'Administrator', userEmail: 'admin@platform.io', action: 'login', resource: '/api/v1/auth/login', details: 'LOGIN /api/v1/auth/login', ip: '10.0.0.1', userAgent: '—', result: 'success', hash: '77e0c1af9...' },
-];
 
 export interface AuditChainVerification {
   valid: boolean;

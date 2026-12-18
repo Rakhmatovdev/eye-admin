@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { Database, Plus, RefreshCw, CheckCircle, AlertCircle, XCircle, Play } from 'lucide-react';
 import { monitoringApi } from '../api/monitoring';
 import type { DataSource } from '../types';
@@ -23,18 +25,22 @@ function timeAgo(iso: string, t: (key: TKey) => string): string {
 
 export const DataSources: React.FC = () => {
   const t = useT();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const sourcesQuery = useQuery({ queryKey: ['data-sources'], queryFn: monitoringApi.getDataSources });
   const sources = sourcesQuery.data ?? [];
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
-  const handleManualSync = (id: string) => {
+  const handleManualSync = async (id: string) => {
     setSyncingId(id);
-    // Simulated re-sync: refetch the live list, then clear the spinner.
-    setTimeout(() => {
-      qc.invalidateQueries({ queryKey: ['data-sources'] });
+    try {
+      await qc.refetchQueries({ queryKey: ['data-sources'] });
+      toast.success(t('dataSources.activeNow'));
+    } catch {
+      toast.error(t('common.error'));
+    } finally {
       setSyncingId(null);
-    }, 1200);
+    }
   };
 
   return (
@@ -45,7 +51,10 @@ export const DataSources: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-[var(--chrome-text-white)]">{t('dataSources.title')}</h1>
           <p className="text-[var(--chrome-text-400)] text-sm mt-1">{t('dataSources.subtitle')}</p>
         </div>
-        <button className="btn-primary px-4 py-2.5 rounded-xl font-semibold text-sm text-white flex items-center justify-center gap-2">
+        <button
+          onClick={() => navigate('/integrations')}
+          className="btn-primary px-4 py-2.5 rounded-xl font-semibold text-sm text-white flex items-center justify-center gap-2"
+        >
           <Plus size={16} />
           <span>{t('dataSources.connectSource')}</span>
         </button>
@@ -129,7 +138,10 @@ export const DataSources: React.FC = () => {
                 <RefreshCw size={12} className={syncingId === source.id ? 'animate-spin' : ''} />
                 <span>{syncingId === source.id ? t('dataSources.syncing') : t('dataSources.syncNow')}</span>
               </button>
-              <button className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/10 border border-blue-500/20 hover:bg-blue-600/20 text-blue-400 rounded-lg text-xs font-semibold transition-all">
+              <button
+                onClick={() => navigate('/monitoring')}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600/10 border border-blue-500/20 hover:bg-blue-600/20 text-blue-400 rounded-lg text-xs font-semibold transition-all"
+              >
                 <Play size={12} />
                 <span>{t('dataSources.inspectPipeline')}</span>
               </button>
